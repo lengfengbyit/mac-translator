@@ -144,6 +144,22 @@ fi
 
 "$VOICE_PROBE_OUT" || exit 1
 
+# ===== 朗读播放态验证（状态机 + 图标接线）=====
+PLAYBACK_OUT="/tmp/qa_speech_playback_verification"
+swiftc -parse-as-library -target x86_64-apple-macosx13.0 \
+  -framework AppKit \
+  "$SRC/Core/Models/SpeechVoiceFamily.swift" \
+  "$SRC/Services/SpeechVoiceService.swift" \
+  "Tests/OfflineVerification/SpeechPlaybackIndicatorVerification.swift" \
+  -o "$PLAYBACK_OUT"
+
+if [ $? -ne 0 ]; then
+  echo "朗读播放态验证编译失败"
+  exit 1
+fi
+
+"$PLAYBACK_OUT" "$PWD" || exit 1
+
 # ===== 输入翻译验证（源码契约 + 旧 settings.json 真实解码）=====
 INPUT_OUT="/tmp/qa_input_translate_verification"
 swiftc -target x86_64-apple-macosx13.0 \

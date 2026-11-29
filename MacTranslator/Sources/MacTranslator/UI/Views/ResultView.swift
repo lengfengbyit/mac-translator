@@ -41,6 +41,13 @@ extension Notification.Name {
     static let resultPanelResetPosition = Notification.Name("MacTranslatorResultPanelResetPosition")
 }
 
+/// Which result card started the current playback. Settings previews use nil
+/// and therefore never light up a result-window speaker button.
+enum SpeechPlaybackTarget: String {
+    case original
+    case translated
+}
+
 // MARK: - Editable source card (typed-input mode)
 
 /// The controller needs to make the AppKit text view first responder after the
@@ -569,9 +576,7 @@ struct ResultView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 12) {
-                    smallIconButton("speaker.wave.2", "朗读原文") {
-                        vm.speakAction(isImageOnly ? "" : original)
-                    }
+                    speakButton(.original, text: isImageOnly ? "" : original, help: "朗读原文")
                     smallIconButton("doc.on.doc", "复制原文") { vm.copyOriginalAction() }
                     Spacer(minLength: 4)
                     Text(vm.sourceLanguageLabel == "自动检测"
@@ -641,9 +646,7 @@ struct ResultView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 12) {
-                        smallIconButton("speaker.wave.2", "朗读译文") {
-                            vm.speakAction(result.translated)
-                        }
+                        speakButton(.translated, text: result.translated, help: "朗读译文")
                         smallIconButton("doc.on.doc", "复制译文") { vm.copyAction() }
                         smallIconButton("arrow.clockwise", "重新翻译") { vm.retranslateAction() }
                         Spacer(minLength: 4)
@@ -676,5 +679,57 @@ struct ResultView: View {
         }
         .buttonStyle(.borderless)
         .help(help)
+    }
+
+    /// Tapping a speaker that is already playing stops it; otherwise it starts
+    /// that card and lights up a three-wave symbol with a radiating pulse.
+    private func speakButton(
+        _ target: SpeechPlaybackTarget,
+        text: String,
+        help: String
+    ) -> some View {
+        let speaking = vm.isSpeaking(target)
+        return Button {
+            if speaking { vm.stopSpeechAction() } else { vm.speakAction(text, target: target) }
+        } label: {
+            Image(systemName: speaking ? "speaker.wave.3.fill" : "speaker.wave.2")
+                .font(.system(size: 13))
+                .foregroundColor(speaking ? .accentColor : .secondary)
+                .frame(width: 22, height: 20)
+                .modifier(SpeakingSymbolEffect(isActive: speaking))
+        }
+        .buttonStyle(.borderless)
+        .help(speaking ? "停止朗读（当前正在播放）" : help)
+    }
+}
+
+/// SF Symbols pulse animation landed in macOS 14. On macOS 13 the filled
+/// three-wave icon still marks playback; newer systems also animate the waves.
+private struct SpeakingSymbolEffect: ViewModifier {
+    let isActive: Bool
+    @State private var pulse = false
+
+    func body(content: Content) -> some View {
+        Group {
+            if #available(macOS 14, *) {
+                content.symbolEffect(
+                    .pulse.byLayer,
+                    options: .repeating,
+                    isActive: isActive
+                )
+            } else {
+                // macOS 13 has no symbolEffect API; a gentle scale/opacity
+                // pulse keeps the "sound radiating" feedback on older systems.
+                content
+                    .scaleEffect(isActive && pulse ? 1.16 : 1)
+                    .opacity(isActive && pulse ? 0.65 : 1)
+                    .animation(
+                        isActive ? .easeInOut(duration: 0.55).repeatForever(autoreverses: true) : .default,
+                        value: pulse
+                    )
+            }
+        }
+        .onAppear { pulse = isActive }
+        .onChange(of: isActive) { newValue in pulse = newValue }
     }
 }

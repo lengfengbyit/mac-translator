@@ -46,7 +46,12 @@ final class ResultViewModel: ObservableObject {
     func togglePinAction() { isPinned.toggle() }
     func toggleCollapsed() { isCollapsed.toggle() }
     func openPermissionSettingsAction() {}
-    func speakAction(_ text: String) {}
+    @Published var speakingTarget: SpeechPlaybackTarget?
+    func speakAction(_ text: String, target: SpeechPlaybackTarget? = nil) {
+        speakingTarget = target
+    }
+    func isSpeaking(_ target: SpeechPlaybackTarget) -> Bool { speakingTarget == target }
+    func stopSpeechAction() { speakingTarget = nil }
 }
 struct Badge: View {
     let text: String
@@ -145,7 +150,12 @@ struct ResultVisualProbe {
             ("result", {
                 vm.result = TranslationResult(original: "Mac Translator", translated: "Mac 翻译器")
             }),
+            ("speaking", {
+                vm.result = TranslationResult(original: "Mac Translator", translated: "Mac 翻译器")
+                vm.speakingTarget = .translated
+            }),
             ("long", {
+                vm.speakingTarget = nil
                 vm.result = TranslationResult(
                     original: "The quick brown fox jumps over the lazy dog, and then keeps running across the field until the sun goes down.",
                     translated: "敏捷的棕色狐狸跳过了那只懒狗，然后继续穿过田野奔跑，直到太阳落下山去。这是一段用来验证长文本时窗口是否仍保持紧凑、且译文区可内部滚动的示例文字。"

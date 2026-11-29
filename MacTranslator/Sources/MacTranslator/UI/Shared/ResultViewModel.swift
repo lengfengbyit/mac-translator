@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 import SwiftUI
 
@@ -18,6 +19,8 @@ final class ResultViewModel: ObservableObject {
     @Published var showsPermissionAction = false
     @Published var sourceLanguageLabel = "自动检测"
     @Published var targetLanguageLabel = AppSettings.defaultTargetLanguage
+    /// Live朗读 indicator. Only the card that started the utterance lights up.
+    @Published private(set) var speakingTarget: SpeechPlaybackTarget?
 
     /// When true, the top card is an editable text view and the window is
     /// allowed to become key. Progress / error / translation states keep this
@@ -33,6 +36,8 @@ final class ResultViewModel: ObservableObject {
     /// applies immediately, even when this panel is already visible.
     var settingsStore: SettingsStoring?
 
+    private var speechCancellable: AnyCancellable?
+
     var onCopy: (() -> Void)?
     var onCopyOriginal: (() -> Void)?
     var onFavorite: ((UUID) -> Void)?
@@ -44,6 +49,25 @@ final class ResultViewModel: ObservableObject {
     var onSubmitInput: ((String) -> Void)?
     /// Toolbar keyboard icon: switch an existing result into typing mode.
     var onStartInput: (() -> Void)?
+
+    init() {
+        // Mirrors the synthesizer's real state. A settings preview or a stop
+        // from elsewhere also turns the result button back into a speaker.
+        speechCancellable = Publishers.CombineLatest(
+            SpeechVoiceService.shared.$isSpeaking,
+            SpeechVoiceService.shared.$activeSpeechID
+        )
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] isSpeaking, activeID in
+            guard let self else { return }
+            if isSpeaking, let activeID,
+               let target = SpeechPlaybackTarget(rawValue: activeID) {
+                self.speakingTarget = target
+            } else {
+                self.speakingTarget = nil
+            }
+        }
+    }
 
     func show(
         _ result: TranslationResult,
@@ -170,8 +194,22 @@ final class ResultViewModel: ObservableObject {
     /// Speaks the original or translated text with the user-chosen voice family.
     /// The old implementation grabbed the first en/zh voice in `availableVoices`,
     /// which on macOS 15 is a novelty effect voice ("Albert") for English.
-    func speakAction(_ text: String) {
+    func speakAction(_ text: String, target: SpeechPlaybackTarget? = nil) {
         let family = SpeechVoiceFamily.from(settingsStore?.current.speechVoiceFamily)
-        SpeechVoiceService.shared.speak(text, family: family)
+        let started = SpeechVoiceService.shared.speak(
+            text,
+            family: family,
+            id: target?.rawValue
+        )
+        if !started { speakingTarget = nil }
+    }
+
+    func isSpeaking(_ target: SpeechPlaybackTarget) -> Bool {
+        speakingTarget == target
+    }
+
+    func stopSpeechAction() {
+        SpeechVoiceService.shared.stop()
+        speakingTarget = nil
     }
 }

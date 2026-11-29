@@ -45,7 +45,12 @@ final class ResultViewModel: ObservableObject {
     func togglePinAction() { isPinned.toggle() }
     func toggleCollapsed() { isCollapsed.toggle() }
     func openPermissionSettingsAction() {}
-    func speakAction(_ text: String) {}
+    @Published var speakingTarget: SpeechPlaybackTarget?
+    func speakAction(_ text: String, target: SpeechPlaybackTarget? = nil) {
+        speakingTarget = target
+    }
+    func isSpeaking(_ target: SpeechPlaybackTarget) -> Bool { speakingTarget == target }
+    func stopSpeechAction() { speakingTarget = nil }
 }
 struct Badge: View {
     let text: String

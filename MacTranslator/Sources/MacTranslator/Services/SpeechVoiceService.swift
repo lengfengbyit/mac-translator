@@ -5,11 +5,22 @@ import Foundation
 // so AppSettings and the offline suites do not need to link AppKit.
 
 /// Resolves and plays system voices. All callers are on the main thread.
+/// Publishes the live playback state so the result buttons can show a pulsing
+/// speaker icon while their text is actually being spoken.
 @MainActor
-final class SpeechVoiceService {
+final class SpeechVoiceService: NSObject, ObservableObject, NSSpeechSynthesizerDelegate {
     static let shared = SpeechVoiceService()
 
+    @Published private(set) var isSpeaking = false
+    /// Caller-supplied token ("result.original", "result.translated", ...).
+    /// nil means the active utterance belongs to a caller without a button.
+    @Published private(set) var activeSpeechID: String?
+
     private let synthesizer = NSSpeechSynthesizer()
+    private var monitorTimer: Timer?
+    /// Incremented for every start/stop. Stale delegate callbacks from an
+    /// interrupted utterance must never clear the state of a newer one.
+    private var generation: UInt64 = 0
 
     private struct Candidate {
         let identifier: String
@@ -33,7 +44,10 @@ final class SpeechVoiceService {
         }
     }()
 
-    private init() {}
+    private override init() {
+        super.init()
+        synthesizer.delegate = self
+    }
 
     /// Returns the identifier of the voice `speak(_:family:)` would use.
     /// Exposed for probes; the Swift name of `NSSpeechSynthesizerVoiceName`
@@ -63,15 +77,78 @@ final class SpeechVoiceService {
         return pool.first?.identifier
     }
 
-    func speak(_ text: String, family: SpeechVoiceFamily) {
+    /// Starts a new utterance. `id` identifies the button that owns it, so a
+    /// second朗读 can take over cleanly without leaving the first icon lit.
+    @discardableResult
+    func speak(
+        _ text: String,
+        family: SpeechVoiceFamily,
+        id: String? = nil
+    ) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty else { return false }
+
+        generation &+= 1
+        let current = generation
+        activeSpeechID = nil
+        isSpeaking = false
         if synthesizer.isSpeaking { synthesizer.stopSpeaking() }
         if let identifier = resolvedVoiceIdentifier(for: trimmed, family: family),
            let voice = NSSpeechSynthesizer.availableVoices.first(where: { $0.rawValue == identifier }) {
             synthesizer.setVoice(voice)
         }
-        synthesizer.startSpeaking(trimmed)
+        let started = synthesizer.startSpeaking(trimmed)
+        guard started, current == generation else {
+            activeSpeechID = nil
+            isSpeaking = false
+            return false
+        }
+        activeSpeechID = id
+        isSpeaking = true
+        // NSSpeechSynthesizerDelegate is not delivered in every session state
+        // (locked screen / no audio device). Poll the synthesizer as a fallback
+        // so the icon never gets stuck in the "playing" state.
+        startMonitoring(current)
+        return true
+    }
+
+    func stop() {
+        generation &+= 1
+        synthesizer.stopSpeaking()
+        activeSpeechID = nil
+        isSpeaking = false
+        monitorTimer?.invalidate()
+        monitorTimer = nil
+    }
+
+    // MARK: NSSpeechSynthesizerDelegate
+
+    @MainActor
+    func speechSynthesizer(
+        _ sender: NSSpeechSynthesizer,
+        didFinishSpeaking finishedSpeaking: Bool
+    ) {
+        // A restart calls stopSpeaking() first; its "finished=false" callback
+        // can arrive after the new utterance started. Ignore that stale event.
+        guard !sender.isSpeaking else { return }
+        finishIfCurrent()
+    }
+
+    private func finishIfCurrent() {
+        activeSpeechID = nil
+        isSpeaking = false
+        monitorTimer?.invalidate()
+        monitorTimer = nil
+    }
+
+    private func startMonitoring(_ expectedGeneration: UInt64) {
+        monitorTimer?.invalidate()
+        monitorTimer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.generation == expectedGeneration else { return }
+                if !self.synthesizer.isSpeaking { self.finishIfCurrent() }
+            }
+        }
     }
 
     // MARK: Internals
