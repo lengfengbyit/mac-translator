@@ -443,16 +443,19 @@ struct ResultView: View {
             // states, so a failed request never discards the typed text.
             if vm.inputMode {
                 inputCard
+            } else if let result = vm.result {
+                sourceCard(result.original)
+            }
+            // Keep the language bar available in every state, including the
+            // input card and an in-flight retranslation.
+            if vm.inputMode || vm.result != nil || vm.progressText != nil || vm.errorMessage != nil {
+                languageBar
             }
             if let progress = vm.progressText {
                 statusCard(text: progress, showsProgress: true)
             } else if let error = vm.errorMessage {
                 errorCard(error)
             } else if let result = vm.result {
-                if !vm.inputMode {
-                    sourceCard(result.original)
-                }
-                languageBar
                 translationCard(result)
                 if !vm.clipboardWarning.isEmpty {
                     Text(vm.clipboardWarning)
@@ -603,9 +606,35 @@ struct ResultView: View {
                 .font(.system(size: 11))
                 .foregroundColor(.secondary)
             Spacer(minLength: 6)
-            Text(vm.targetLanguageLabel)
-                .font(.system(size: 12.5))
-                .lineLimit(1)
+            // Target language is editable here: picking one immediately
+            // retranslates the current text into that language.
+            Menu {
+                Button {
+                    vm.changeTargetLanguage(nil)
+                } label: {
+                    menuRow(AppSettings.autoTargetLanguage, checked: vm.targetLanguageOverride == nil)
+                }
+                Divider()
+                ForEach(AppSettings.targetLanguageOptions, id: \.self) { language in
+                    Button {
+                        vm.changeTargetLanguage(language)
+                    } label: {
+                        menuRow(language, checked: vm.targetLanguageOverride == language)
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(vm.targetLanguageLabel)
+                        .font(.system(size: 12.5))
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9))
+                        .foregroundColor(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .help("修改目标语言并重新翻译")
         }
         .padding(.horizontal, 12)
         .frame(height: 34)
@@ -613,6 +642,15 @@ struct ResultView: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(Color.secondary.opacity(0.08))
         )
+    }
+
+    private func menuRow(_ title: String, checked: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+            if checked {
+                Image(systemName: "checkmark")
+            }
+        }
     }
 
     private func translationCard(_ result: TranslationResult) -> some View {

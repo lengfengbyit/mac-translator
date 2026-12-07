@@ -19,6 +19,8 @@ final class ResultViewModel: ObservableObject {
     @Published var showsPermissionAction = false
     @Published var sourceLanguageLabel = "自动检测"
     @Published var targetLanguageLabel = AppSettings.defaultTargetLanguage
+    /// nil = 跟随原文；非 nil = 用户在结果窗临时指定的目标语言。
+    @Published var targetLanguageOverride: String?
     /// Live朗读 indicator. Only the card that started the utterance lights up.
     @Published private(set) var speakingTarget: SpeechPlaybackTarget?
 
@@ -49,6 +51,9 @@ final class ResultViewModel: ObservableObject {
     var onSubmitInput: ((String) -> Void)?
     /// Toolbar keyboard icon: switch an existing result into typing mode.
     var onStartInput: (() -> Void)?
+    /// Language-bar target picker. nil means "跟随原文"; the coordinator
+    /// re-runs the current translation with the chosen target language.
+    var onTargetLanguageChange: ((String?) -> Void)?
 
     init() {
         // Mirrors the synthesizer's real state. A settings preview or a stop
@@ -73,8 +78,17 @@ final class ResultViewModel: ObservableObject {
         _ result: TranslationResult,
         recordID: UUID?,
         isFavorite: Bool,
-        clipboardFallback: Bool
+        clipboardFallback: Bool,
+        targetLanguage: String,
+        sourceLanguage: String,
+        preserveTargetOverride: Bool
     ) {
+        if !preserveTargetOverride {
+            // A brand-new translation starts from the auto default again.
+            targetLanguageOverride = nil
+        }
+        targetLanguageLabel = targetLanguage
+        sourceLanguageLabel = AppSettings.displaySourceLanguage(sourceLanguage, text: result.original)
         self.result = result
         self.recordID = recordID
         self.errorMessage = nil
@@ -135,6 +149,28 @@ final class ResultViewModel: ObservableObject {
         onStartInput?()
     }
 
+    /// Language-bar picker. Selecting a concrete language retranslates now;
+    /// selecting nil restores the auto (source-driven) default and retranslates.
+    func changeTargetLanguage(_ language: String?) {
+        guard language != targetLanguageOverride else { return }
+        targetLanguageOverride = language
+        targetLanguageLabel = language ?? AppSettings.autoTargetLanguage
+        toastMessage = language.map { "正在重新翻译为 \($0)…" } ?? "已恢复自动目标语言"
+        onTargetLanguageChange?(language)
+    }
+
+    /// Input mode has no result yet, so the auto target is decided after submit.
+    func prepareInputLanguages(sourceLanguage: String, text: String = "") {
+        sourceLanguageLabel = AppSettings.displaySourceLanguage(sourceLanguage, text: text)
+        if targetLanguageOverride == nil {
+            targetLanguageLabel = text.isEmpty
+                ? AppSettings.autoTargetLanguage
+                : AppSettings.suggestedTargetLanguage(sourceLanguage: sourceLanguage, text: text)
+        } else {
+            targetLanguageLabel = targetLanguageOverride ?? AppSettings.autoTargetLanguage
+        }
+    }
+
     func clear() {
         result = nil
         errorMessage = nil
@@ -146,6 +182,9 @@ final class ResultViewModel: ObservableObject {
         recordID = nil
         inputMode = false
         inputText = ""
+        targetLanguageOverride = nil
+        targetLanguageLabel = AppSettings.defaultTargetLanguage
+        sourceLanguageLabel = "自动检测"
         // isPinned deliberately survives: it is a window-level preference,
         // not a property of one translation result.
     }

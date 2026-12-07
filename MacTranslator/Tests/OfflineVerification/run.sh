@@ -177,6 +177,23 @@ fi
 
 "$INPUT_OUT" "$PWD" || exit 1
 
+# ===== 目标语言切换验证（自动默认 + 结果窗改写 + 旧配置兼容）=====
+TL_OUT="/tmp/qa_target_language_verification"
+swiftc -target x86_64-apple-macosx13.0 \
+  "$SRC/Core/Models/Enums.swift" \
+  "$SRC/Core/Models/SpeechVoiceFamily.swift" \
+  "$SRC/Core/Models/LLMInterface.swift" \
+  "$SRC/Core/Models/AppSettings.swift" \
+  "Tests/OfflineVerification/TargetLanguageVerification.swift" \
+  -o "$TL_OUT"
+
+if [ $? -ne 0 ]; then
+  echo "目标语言验证编译失败"
+  exit 1
+fi
+
+"$TL_OUT" "$PWD" || exit 1
+
 # ===== 输入翻译真机键盘探针（焦点 / 回车 / 输入法组合态）=====
 INPUT_PROBE_OUT="/tmp/qa_input_focus_panel_probe"
 swiftc -parse-as-library -target x86_64-apple-macosx13.0 \

@@ -120,7 +120,8 @@ final class LLMGateway: LLMProviding {
                     attemptedCount: index + 1,
                     elapsed: Date().timeIntervalSince(startedAt),
                     cached: false,
-                    sourceType: req.sourceType
+                    sourceType: req.sourceType,
+                    targetLang: req.targetLang
                 )
                 if settingsStore.current.cacheEnabled && !req.forceFresh {
                     cache.set(key: cacheKey(for: req, modeTag: "txt", input: nil), result: result)
@@ -183,7 +184,8 @@ final class LLMGateway: LLMProviding {
                     attemptedCount: index + 1,
                     elapsed: Date().timeIntervalSince(startedAt),
                     cached: false,
-                    sourceType: req.sourceType
+                    sourceType: req.sourceType,
+                    targetLang: req.targetLang
                 )
                 if settingsStore.current.cacheEnabled && !req.forceFresh {
                     cache.set(key: cacheKey(for: req, modeTag: "img", input: imageHash), result: result)

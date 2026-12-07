@@ -122,7 +122,9 @@ struct OCRAndResultLayoutVerification {
         r.check(ctrl.contains("present shouldPresent: Bool = true"),
                 "D12 框选阶段只更新进度、不弹出结果窗")
         r.check(ctrl.contains("!self.isPinned"), "D13 图钉固定时点击外部不关闭")
-        r.check(ctrl.contains("sourceLanguageLabel") && ctrl.contains("targetLanguageLabel"),
+        let resultVM = source(root, "\(base)/UI/Shared/ResultViewModel.swift")
+        r.check(ctrl.contains("targetLanguage: targetLanguage") &&
+                resultVM.contains("sourceLanguageLabel = AppSettings.displaySourceLanguage"),
                 "D14 语言栏显示当前源 / 目标语言")
 
         let coord = source(root, "\(base)/App/AppCoordinator.swift")

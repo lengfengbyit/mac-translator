@@ -21,6 +21,8 @@ final class ResultWindowController {
     var onRetranslate: (() -> Void)?
     /// Enter / "翻译" in the editable source card.
     var onSubmitInput: ((String) -> Void)?
+    /// Language-bar target picker; nil restores the source-driven default.
+    var onTargetLanguageChange: ((String?) -> Void)?
 
     private var escapeMonitor: Any?
     private var outsideClickMonitor: Any?
@@ -90,6 +92,9 @@ final class ResultWindowController {
         viewModel.onSubmitInput = { [weak self] text in
             self?.onSubmitInput?(text)
         }
+        viewModel.onTargetLanguageChange = { [weak self] language in
+            self?.onTargetLanguageChange?(language)
+        }
         // The toolbar keyboard icon is local to this window: it carries an
         // existing original into the editor so a typo can be fixed in place.
         viewModel.onStartInput = { [weak self] in
@@ -120,16 +125,19 @@ final class ResultWindowController {
         _ result: TranslationResult,
         recordID: UUID?,
         isFavorite: Bool,
-        clipboardFallback: Bool
+        clipboardFallback: Bool,
+        targetLanguage: String,
+        sourceLanguage: String,
+        preserveTargetOverride: Bool = false
     ) {
-        let settings = settingsStore.current
-        viewModel.sourceLanguageLabel = settings.sourceAutoDetect ? "自动检测" : settings.sourceLanguage
-        viewModel.targetLanguageLabel = settings.targetLanguage
         viewModel.show(
             result,
             recordID: recordID,
             isFavorite: isFavorite,
-            clipboardFallback: clipboardFallback
+            clipboardFallback: clipboardFallback,
+            targetLanguage: targetLanguage,
+            sourceLanguage: sourceLanguage,
+            preserveTargetOverride: preserveTargetOverride
         )
         present()
     }
@@ -139,8 +147,13 @@ final class ResultWindowController {
     /// while selection/OCR results must never steal focus from another app.
     func showInput(initialText: String = "") {
         let settings = settingsStore.current
-        viewModel.sourceLanguageLabel = settings.sourceAutoDetect ? "自动检测" : settings.sourceLanguage
-        viewModel.targetLanguageLabel = settings.targetLanguage
+        viewModel.prepareInputLanguages(
+            sourceLanguage: settings.effectiveSourceLanguage,
+            text: initialText
+        )
+        if viewModel.targetLanguageOverride == nil && settings.targetLanguageMode == .fixed {
+            viewModel.targetLanguageLabel = settings.targetLanguage
+        }
         viewModel.showInput(initialText: initialText)
         panel.allowsKeyboardInput = true
         present()

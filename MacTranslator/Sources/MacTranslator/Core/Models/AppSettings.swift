@@ -88,6 +88,8 @@ struct HotkeyBindings: Codable, Equatable {
 /// Application-wide configuration. Persisted as JSON by SettingsStore.
 struct AppSettings: Codable, Equatable {
     var targetLanguage: String
+    /// auto: 按原文语言挑默认目标语言；fixed: 沿用 targetLanguage。
+    var targetLanguageMode: TargetLanguageMode
     var sourceLanguage: String
     var sourceAutoDetect: Bool
     var ocrMode: OCRMode
@@ -104,6 +106,8 @@ struct AppSettings: Codable, Equatable {
     var speechVoiceFamily: String
 
     static let defaultTargetLanguage = "简体中文"
+    /// 结果窗菜单里的「跟随原文」选项；选中后恢复自动推断。
+    static let autoTargetLanguage = "自动（跟随原文）"
     static let targetLanguageOptions = ["简体中文", "繁体中文", "English", "日本語"]
     static let sourceLanguageOptions = ["auto", "简体中文", "繁体中文", "English", "日本語"]
     static let defaultResultOpacity: Double = 1.0
@@ -111,6 +115,7 @@ struct AppSettings: Codable, Equatable {
 
     static let `default` = AppSettings(
         targetLanguage: defaultTargetLanguage,
+        targetLanguageMode: .auto,
         sourceLanguage: "auto",
         sourceAutoDetect: true,
         ocrMode: .localVision,
@@ -125,7 +130,7 @@ struct AppSettings: Codable, Equatable {
     )
 
     private enum CodingKeys: String, CodingKey {
-        case targetLanguage, sourceLanguage, sourceAutoDetect, ocrMode
+        case targetLanguage, targetLanguageMode, sourceLanguage, sourceAutoDetect, ocrMode
         case cacheEnabled, timeoutSeconds, hotkeys, interfaces
         case maxCacheEntries, historyRetentionLimit, resultOpacity
         case speechVoiceFamily
@@ -133,6 +138,7 @@ struct AppSettings: Codable, Equatable {
 
     init(
         targetLanguage: String = AppSettings.defaultTargetLanguage,
+        targetLanguageMode: TargetLanguageMode = .auto,
         sourceLanguage: String = "auto",
         sourceAutoDetect: Bool = true,
         ocrMode: OCRMode = .localVision,
@@ -146,6 +152,7 @@ struct AppSettings: Codable, Equatable {
         speechVoiceFamily: String = SpeechVoiceFamily.default.rawValue
     ) {
         self.targetLanguage = targetLanguage
+        self.targetLanguageMode = targetLanguageMode
         self.sourceLanguage = sourceLanguage
         self.sourceAutoDetect = sourceAutoDetect
         self.ocrMode = ocrMode
@@ -167,6 +174,8 @@ struct AppSettings: Codable, Equatable {
         self.init(
             targetLanguage: try c.decodeIfPresent(String.self, forKey: .targetLanguage)
                 ?? AppSettings.defaultTargetLanguage,
+            targetLanguageMode: try c.decodeIfPresent(TargetLanguageMode.self, forKey: .targetLanguageMode)
+                ?? .auto,
             sourceLanguage: try c.decodeIfPresent(String.self, forKey: .sourceLanguage) ?? "auto",
             sourceAutoDetect: try c.decodeIfPresent(Bool.self, forKey: .sourceAutoDetect) ?? true,
             ocrMode: try c.decodeIfPresent(OCRMode.self, forKey: .ocrMode) ?? .localVision,
@@ -186,5 +195,51 @@ struct AppSettings: Codable, Equatable {
     /// Source language actually sent in the prompt.
     var effectiveSourceLanguage: String {
         sourceAutoDetect ? "auto" : sourceLanguage
+    }
+
+    /// 默认目标语言。固定模式直接用配置值；自动模式按原文语言推断：
+    /// 中文 → English，英文/其他 → 简体中文。
+    func resolvedTargetLanguage(sourceLanguage: String, text: String = "") -> String {
+        switch targetLanguageMode {
+        case .fixed:
+            return targetLanguage
+        case .auto:
+            return Self.suggestedTargetLanguage(sourceLanguage: sourceLanguage, text: text)
+        }
+    }
+
+    static func suggestedTargetLanguage(sourceLanguage: String, text: String = "") -> String {
+        let source = sourceLanguage == "auto" ? (detectedLanguage(from: text) ?? "") : sourceLanguage
+        return chineseLanguages.contains(source) ? "English" : defaultTargetLanguage
+    }
+
+    /// 语言栏展示用：自动检测时给出本地推断结果，让用户看清「原文 → 译文」方向。
+    static func displaySourceLanguage(_ sourceLanguage: String, text: String) -> String {
+        if sourceLanguage != "auto" { return sourceLanguage }
+        return detectedLanguage(from: text) ?? "自动检测"
+    }
+
+    private static let chineseLanguages = ["简体中文", "繁体中文"]
+
+    /// 轻量中/英/日判定，只用于挑默认目标语言和界面展示，不写入请求。
+    /// 真正的语义理解仍由 LLM 完成，所以日文假名优先于汉字。
+    private static func detectedLanguage(from text: String) -> String? {
+        var hasHan = false
+        var hasKana = false
+        var hasLatin = false
+        for scalar in text.unicodeScalars {
+            let value = scalar.value
+            if (0x3040...0x30FF).contains(value) {
+                hasKana = true
+            } else if (0x3400...0x4DBF).contains(value) || (0x4E00...0x9FFF).contains(value) {
+                hasHan = true
+            } else if (0x41...0x5A).contains(value) || (0x61...0x7A).contains(value) {
+                hasLatin = true
+            }
+        }
+        if hasKana { return "日本語" }
+        if hasHan { return "简体中文" }
+        if hasLatin { return "English" }
+        return nil
     }
 }

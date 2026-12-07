@@ -69,6 +69,10 @@ final class SettingsViewModel: ObservableObject {
         updateSettings { $0.targetLanguage = language }
     }
 
+    func setTargetLanguageMode(_ mode: TargetLanguageMode) {
+        updateSettings { $0.targetLanguageMode = mode }
+    }
+
     func setSourceAutoDetect(_ enabled: Bool) {
         updateSettings { $0.sourceAutoDetect = enabled }
     }

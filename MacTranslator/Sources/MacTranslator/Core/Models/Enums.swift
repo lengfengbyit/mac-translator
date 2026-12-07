@@ -24,6 +24,33 @@ enum OCRMode: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// How the target language is chosen.
+///   • auto  — 中文原文默认译成英文，其他语言默认译成简体中文；
+///              结果窗里仍可临时改写并立即重译。
+///   • fixed — 始终使用设置中的固定目标语言（旧行为）。
+enum TargetLanguageMode: String, Codable, CaseIterable, Identifiable {
+    case auto
+    case fixed
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .auto: return "自动（中文↔英文）"
+        case .fixed: return "手动指定"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .auto:
+            return "中文默认译成 English，英文及其他语言默认译成简体中文；可在结果窗的语言栏临时修改并重新翻译。"
+        case .fixed:
+            return "所有翻译都使用下方指定的语言，不随原文语言变化。"
+        }
+    }
+}
+
 /// Where the translated text came from.
 enum SourceType: String, Codable, CaseIterable, Identifiable {
     case selection

@@ -7,7 +7,11 @@ import Foundation
 // source card: focus switch, plain typing, Return, Shift+Return and IME
 // composition. Compile together with BasePanel.swift + ResultView.swift.
 
-struct AppSettings { static let defaultResultOpacity: Double = 1.0 }
+struct AppSettings {
+    static let defaultResultOpacity: Double = 1.0
+    static let autoTargetLanguage = "自动（跟随原文）"
+    static let targetLanguageOptions = ["简体中文", "繁体中文", "English", "日本語"]
+}
 enum SourceType { case selection, ocr }
 struct TranslationResult {
     var original: String = ""
@@ -32,6 +36,7 @@ final class ResultViewModel: ObservableObject {
     @Published var showsPermissionAction = false
     @Published var sourceLanguageLabel = "自动检测"
     @Published var targetLanguageLabel = "简体中文"
+    @Published var targetLanguageOverride: String?
     @Published var inputMode = false
     @Published var inputText = ""
     var onClose: (() -> Void)?
@@ -39,6 +44,10 @@ final class ResultViewModel: ObservableObject {
     func copyOriginalAction() {}
     func favoriteAction() {}
     func retranslateAction() {}
+    func changeTargetLanguage(_ language: String?) {
+        targetLanguageOverride = language
+        targetLanguageLabel = language ?? "自动（跟随原文）"
+    }
     func closeAction() { onClose?() }
     func togglePinAction() { isPinned.toggle() }
     func toggleCollapsed() { isCollapsed.toggle() }

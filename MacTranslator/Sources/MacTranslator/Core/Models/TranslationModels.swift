@@ -35,6 +35,8 @@ struct TranslateRequest {
     var targetLang: String
     var sourceType: SourceType
     var forceFresh: Bool
+    /// OCR 专用：截图时还没有文字，识别完成后再按原文挑默认目标语言。
+    var resolveTargetFromRecognizedText: Bool
 
     init(
         requestId: UUID = UUID(),
@@ -42,7 +44,8 @@ struct TranslateRequest {
         sourceLang: String = "auto",
         targetLang: String = AppSettings.defaultTargetLanguage,
         sourceType: SourceType = .selection,
-        forceFresh: Bool = false
+        forceFresh: Bool = false,
+        resolveTargetFromRecognizedText: Bool = false
     ) {
         self.requestId = requestId
         self.text = text
@@ -50,6 +53,7 @@ struct TranslateRequest {
         self.targetLang = targetLang
         self.sourceType = sourceType
         self.forceFresh = forceFresh
+        self.resolveTargetFromRecognizedText = resolveTargetFromRecognizedText
     }
 }
 
@@ -64,6 +68,8 @@ struct TranslationResult: Codable, Equatable {
     var elapsed: TimeInterval
     var cached: Bool
     var sourceType: SourceType
+    /// 实际送进模型的目标语言。OCR 自动模式在识别后才知道，放进结果里回传。
+    var targetLang: String?
 
     init(
         original: String,
@@ -74,7 +80,8 @@ struct TranslationResult: Codable, Equatable {
         attemptedCount: Int = 1,
         elapsed: TimeInterval = 0,
         cached: Bool = false,
-        sourceType: SourceType = .selection
+        sourceType: SourceType = .selection,
+        targetLang: String? = nil
     ) {
         self.original = original
         self.translated = translated
@@ -85,6 +92,7 @@ struct TranslationResult: Codable, Equatable {
         self.elapsed = elapsed
         self.cached = cached
         self.sourceType = sourceType
+        self.targetLang = targetLang
     }
 
     /// "主力接口 · gpt-4o"

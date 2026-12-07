@@ -67,15 +67,26 @@ struct GeneralPane: View {
 
                 Text("目标语言")
                     .font(.system(size: 13.5, weight: .semibold))
-                Text("翻译结果使用的语言")
+                Text("默认策略。自动模式下中文译成英文、英文及其他语言译成简体中文；也可以在结果窗的语言栏临时改语言并立即重译。")
                     .font(.system(size: 11.5))
                     .foregroundColor(.secondary)
-                Picker("", selection: targetLanguageBinding) {
-                    ForEach(AppSettings.targetLanguageOptions, id: \.self) { language in
-                        Text(language).tag(language)
+                Picker("", selection: targetLanguageModeBinding) {
+                    ForEach(TargetLanguageMode.allCases) { mode in
+                        Text(mode.displayName).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
+                Text(vm.settings.targetLanguageMode.detail)
+                    .font(.system(size: 11.5))
+                    .foregroundColor(.secondary)
+                if vm.settings.targetLanguageMode == .fixed {
+                    Picker("固定目标语言", selection: targetLanguageBinding) {
+                        ForEach(AppSettings.targetLanguageOptions, id: \.self) { language in
+                            Text(language).tag(language)
+                        }
+                    }
+                    .frame(width: 300)
+                }
 
                 Divider()
 
@@ -128,6 +139,10 @@ struct GeneralPane: View {
 
     private var targetLanguageBinding: Binding<String> {
         Binding(get: { vm.settings.targetLanguage }, set: { vm.setTargetLanguage($0) })
+    }
+
+    private var targetLanguageModeBinding: Binding<TargetLanguageMode> {
+        Binding(get: { vm.settings.targetLanguageMode }, set: { vm.setTargetLanguageMode($0) })
     }
 
     private var autoDetectBinding: Binding<Bool> {

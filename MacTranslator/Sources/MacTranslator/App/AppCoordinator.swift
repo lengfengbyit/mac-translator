@@ -48,6 +48,9 @@ final class AppCoordinator {
         resultWindow.onSubmitInput = { [weak self] text in
             Task { await self?.submitInput(text) }
         }
+        resultWindow.onTargetLanguageChange = { [weak self] language in
+            Task { await self?.retranslate(targetLanguageOverride: language) }
+        }
     }
 
     // MARK: Entry points
@@ -70,20 +73,54 @@ final class AppCoordinator {
     func submitInput(_ text: String) async {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        let request = makeRequest(text: trimmed, sourceType: .input, forceFresh: false)
+        let request = makeRequest(
+            text: trimmed,
+            sourceType: .input,
+            forceFresh: false,
+            targetOverride: resultWindow.viewModel.targetLanguageOverride
+        )
         await execute(request, clipboardFallback: false, action: .input)
     }
 
     func retranslate() async {
-        guard let lastRequest, let lastAction else { return }
+        await retranslate(targetLanguageOverride: resultWindow.viewModel.targetLanguageOverride)
+    }
+
+    /// `targetLanguageOverride == nil` means "跟随原文": resolve again from the
+    /// original text instead of reusing whatever language was last sent.
+    private func retranslate(targetLanguageOverride: String?) async {
+        guard let lastRequest, let lastAction else {
+            // 输入态还没提交过内容：目标语言已记在 VM，提交时生效。
+            resultWindow.viewModel.toastMessage = "目标语言已更新，提交后生效"
+            return
+        }
         switch lastAction {
         case .selection, .input:
             var request = lastRequest
+            request.targetLang = targetLanguageOverride
+                ?? resolvedTargetLanguage(for: request.text)
             request.forceFresh = true
-            await execute(request, clipboardFallback: false, action: lastAction)
+            await execute(
+                request,
+                clipboardFallback: false,
+                action: lastAction,
+                preserveTargetOverride: true
+            )
         case .ocr:
-            await handleOCR(forceFresh: true)
+            await handleOCR(
+                forceFresh: true,
+                targetOverride: targetLanguageOverride,
+                preserveTargetOverride: true
+            )
         }
+    }
+
+    private func resolvedTargetLanguage(for text: String) -> String {
+        let settings = settingsStore.current
+        return settings.resolvedTargetLanguage(
+            sourceLanguage: settings.effectiveSourceLanguage,
+            text: text
+        )
     }
 
     func cancel() {
@@ -98,7 +135,11 @@ final class AppCoordinator {
 
     // MARK: Internals
 
-    private func handleOCR(forceFresh: Bool) async {
+    private func handleOCR(
+        forceFresh: Bool,
+        targetOverride: String? = nil,
+        preserveTargetOverride: Bool = false
+    ) async {
         let status = permissions.status(type: .screenRecording)
         guard status.isGranted else {
             permissions.requestIfNeeded(type: .screenRecording)
@@ -114,7 +155,12 @@ final class AppCoordinator {
         // screenSaver-level overlay and its global click monitor could clear
         // the in-flight progress state mid-selection.
         resultWindow.close()
-        let request = makeRequest(text: "", sourceType: .ocr, forceFresh: forceFresh)
+        let request = makeRequest(
+            text: "",
+            sourceType: .ocr,
+            forceFresh: forceFresh,
+            targetOverride: targetOverride
+        )
         do {
             resultWindow.showProgress("正在识别文字…", present: false)
             let result = try await ocrService.recognizeAndTranslate(
@@ -126,7 +172,13 @@ final class AppCoordinator {
                     }
                 }
             )
-            finish(result, clipboardFallback: false, action: .ocr)
+            finish(
+                result,
+                request: request,
+                clipboardFallback: false,
+                action: .ocr,
+                preserveTargetOverride: preserveTargetOverride
+            )
         } catch {
             handleError(error)
         }
@@ -153,22 +205,32 @@ final class AppCoordinator {
     private func makeRequest(
         text: String,
         sourceType: SourceType,
-        forceFresh: Bool
+        forceFresh: Bool,
+        targetOverride: String? = nil
     ) -> TranslateRequest {
         let settings = settingsStore.current
+        let source = settings.effectiveSourceLanguage
+        let isOCR = sourceType == .ocr
+        let autoTarget = settings.targetLanguageMode == .auto && targetOverride == nil
         return TranslateRequest(
             text: text,
-            sourceLang: settings.effectiveSourceLanguage,
-            targetLang: settings.targetLanguage,
+            sourceLang: source,
+            targetLang: targetOverride ?? settings.resolvedTargetLanguage(
+                sourceLanguage: source,
+                text: text
+            ),
             sourceType: sourceType,
-            forceFresh: forceFresh
+            forceFresh: forceFresh,
+            // OCR 截图时还没有原文，等识别完成再按文字挑默认目标语言。
+            resolveTargetFromRecognizedText: isOCR && autoTarget
         )
     }
 
     private func execute(
         _ request: TranslateRequest,
         clipboardFallback: Bool,
-        action: LastAction
+        action: LastAction,
+        preserveTargetOverride: Bool = false
     ) async {
         let token = CancellationTokenSource()
         currentToken = token
@@ -182,7 +244,13 @@ final class AppCoordinator {
                 },
                 cancel: token
             )
-            finish(result, clipboardFallback: clipboardFallback, action: action)
+            finish(
+                result,
+                request: request,
+                clipboardFallback: clipboardFallback,
+                action: action,
+                preserveTargetOverride: preserveTargetOverride
+            )
         } catch {
             handleError(error)
         }
@@ -190,8 +258,10 @@ final class AppCoordinator {
 
     private func finish(
         _ result: TranslationResult,
+        request: TranslateRequest,
         clipboardFallback: Bool,
-        action: LastAction
+        action: LastAction,
+        preserveTargetOverride: Bool
     ) {
         let record = HistoryRecord(
             original: result.original,
@@ -203,11 +273,14 @@ final class AppCoordinator {
             ocrMode: action == .ocr ? settingsStore.current.ocrMode : nil
         )
         try? historyStore.save(record)
+        // Remember the language actually used, not whatever the Settings pane
+        // happens to say now: retranslate must repeat the same translation.
+        let usedTarget = result.targetLang ?? request.targetLang
         lastRequest = TranslateRequest(
             requestId: UUID(),
             text: result.original,
-            sourceLang: settingsStore.current.effectiveSourceLanguage,
-            targetLang: settingsStore.current.targetLanguage,
+            sourceLang: request.sourceLang,
+            targetLang: usedTarget,
             sourceType: result.sourceType,
             forceFresh: false
         )
@@ -216,7 +289,10 @@ final class AppCoordinator {
             result,
             recordID: record.id,
             isFavorite: false,
-            clipboardFallback: clipboardFallback
+            clipboardFallback: clipboardFallback,
+            targetLanguage: usedTarget,
+            sourceLanguage: request.sourceLang,
+            preserveTargetOverride: preserveTargetOverride
         )
     }
 

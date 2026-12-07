@@ -69,6 +69,7 @@ final class OCRService: OCRServing {
                 throw OCRServiceError.emptyRecognition
             }
             request.text = text
+            resolveTargetIfNeeded(&request)
             return try await gateway.translate(request, progress: progress, cancel: token)
 
         case .multimodalLLM:
@@ -80,7 +81,19 @@ final class OCRService: OCRServing {
             // and the image hash - not the text - remains the cache key.
             let preview = (try? await vision.recognize(image: sourceImage)) ?? ""
             request.text = preview.isEmpty ? "[图片]" : preview
+            resolveTargetIfNeeded(&request)
             return try await gateway.translate(image: jpeg, req: request, progress: progress, cancel: token)
         }
+    }
+
+    /// 截图时尚无原文，识别后才按「中文→英文、其他→中文」挑默认目标语言。
+    /// 用户在结果窗手动指定过目标语言时，请求不带这个标记。
+    private func resolveTargetIfNeeded(_ request: inout TranslateRequest) {
+        guard request.resolveTargetFromRecognizedText else { return }
+        request.targetLang = AppSettings.suggestedTargetLanguage(
+            sourceLanguage: request.sourceLang,
+            text: request.text
+        )
+        request.resolveTargetFromRecognizedText = false
     }
 }
