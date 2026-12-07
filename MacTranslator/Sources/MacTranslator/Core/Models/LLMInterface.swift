@@ -53,10 +53,14 @@ struct LLMInterface: Codable, Identifiable, Equatable {
         return URL(string: path)
     }
 
-    /// Safe display form; the full key is never shown or logged.
+    /// Safe display form: first 4 / last 4 with a fixed mask in between.
+    /// The middle of the key is never shown or logged.
     var maskedAPIKey: String {
         guard let key = apiKey, !key.isEmpty else { return "未设置" }
-        return String(key.prefix(3)) + "****"
+        if key.count <= 8 {
+            return String(key.prefix(2)) + "••••" + String(key.suffix(2))
+        }
+        return String(key.prefix(4)) + "••••" + String(key.suffix(4))
     }
 
     /// Label shown in the result window.

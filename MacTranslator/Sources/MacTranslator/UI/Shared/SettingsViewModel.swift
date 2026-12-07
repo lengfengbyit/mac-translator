@@ -168,11 +168,10 @@ final class SettingsViewModel: ObservableObject {
         toast.show("优先级已更新")
     }
 
-    /// Never returns the full key, only a masked placeholder.
+    /// Never returns the full key, only the masked form (first 4 / last 4).
     func maskedKey(for id: UUID) -> String {
-        guard let endpoint = interfaces.first(where: { $0.id == id }),
-              let key = endpoint.apiKey, !key.isEmpty else { return "未设置" }
-        return "sk-****"
+        guard let endpoint = interfaces.first(where: { $0.id == id }) else { return "未设置" }
+        return endpoint.maskedAPIKey
     }
 
     /// API keys are stored plaintext in the local settings.json (no Keychain,

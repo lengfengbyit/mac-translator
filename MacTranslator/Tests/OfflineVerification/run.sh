@@ -194,6 +194,20 @@ fi
 
 "$TL_OUT" "$PWD" || exit 1
 
+# ===== LLM 接口设置验证（遮罩显示 + 显式保存契约）=====
+LLM_OUT="/tmp/qa_llm_interface_settings_verification"
+swiftc -target x86_64-apple-macosx13.0 \
+  "$SRC/Core/Models/LLMInterface.swift" \
+  "Tests/OfflineVerification/LLMInterfaceSettingsVerification.swift" \
+  -o "$LLM_OUT"
+
+if [ $? -ne 0 ]; then
+  echo "LLM 接口设置验证编译失败"
+  exit 1
+fi
+
+"$LLM_OUT" "$PWD" || exit 1
+
 # ===== 输入翻译真机键盘探针（焦点 / 回车 / 输入法组合态）=====
 INPUT_PROBE_OUT="/tmp/qa_input_focus_panel_probe"
 swiftc -parse-as-library -target x86_64-apple-macosx13.0 \
@@ -210,3 +224,20 @@ if [ $? -ne 0 ]; then
 fi
 
 "$INPUT_PROBE_OUT" || exit 1
+
+# ===== LLM 接口设置页离屏渲染探针（布局 / 遮罩显示）=====
+LLM_PANE_OUT="/tmp/qa_llm_interfaces_pane_probe"
+swiftc -parse-as-library -target x86_64-apple-macosx13.0 \
+  -framework AppKit \
+  -framework SwiftUI \
+  "$SRC/UI/Shared/Components.swift" \
+  "$SRC/UI/panes/LLMInterfacesPane.swift" \
+  "Tests/OfflineVerification/LLMInterfacesPaneProbe.swift" \
+  -o "$LLM_PANE_OUT"
+
+if [ $? -ne 0 ]; then
+  echo "LLM 接口设置页探针编译失败"
+  exit 1
+fi
+
+"$LLM_PANE_OUT" || exit 1
