@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM 接口设置 · 设计提案 v1</title>
+<style>
+:root {
+  /* 色彩 token — Apple HIG + Material 3 融合，克制专业调性 */
+  --primary: #0A84FF;
+  --primary-soft: rgba(10,132,255,.10);
+  --primary-border: rgba(10,132,255,.32);
+  --success: #34C759;
+  --success-soft: rgba(52,199,89,.12);
+  --warning: #FF9F0A;
+  --danger: #FF453A;
+  --danger-soft: rgba(255,69,58,.10);
+  --surface: #FFFFFF;
+  --surface-variant: #F7F7F9;
+  --canvas: #EDEDF1;
+  --outline: rgba(60,60,67,.18);
+  --outline-strong: rgba(60,60,67,.30);
+  --on-surface: #1C1C1E;
+  --on-surface-2: #6E6E73;
+  --on-surface-3: #AEAEB2;
+
+  /* 8pt 网格 */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+
+  --r-card: 12px;
+  --r-field: 7px;
+  --r-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: linear-gradient(160deg, #F5F5F8 0%, #E9EAF0 100%);
+  color: var(--on-surface);
+  padding: 40px 32px 64px;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+.page { max-width: 1180px; margin: 0 auto; }
+
+/* ---------- 页头 ---------- */
+.doc-head { margin-bottom: 28px; }
+.doc-kicker {
+  display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .10em;
+  color: var(--primary); background: var(--primary-soft);
+  padding: 5px 10px; border-radius: var(--r-pill); margin-bottom: 12px;
+}
+.doc-head h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 6px; }
+.doc-head p { font-size: 13.5px; color: var(--on-surface-2); line-height: 1.6; }
+
+/* ---------- 两栏 ---------- */
+.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start; }
+
+/* ---------- 左栏：审查 ---------- */
+.audit { background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r-card); padding: 20px; box-shadow: var(--shadow-card); }
+.audit h2 { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.audit .sub { font-size: 11px; color: var(--on-surface-3); margin-bottom: 16px; }
+.issue { display: flex; gap: 10px; padding: 12px 0; border-top: 1px solid var(--outline); }
+.issue:first-of-type { border-top: none; }
+.issue-num {
+  flex: 0 0 22px; height: 22px; border-radius: 7px;
+  display: grid; place-items: center; font-size: 10px; font-weight: 700;
+  background: var(--surface-variant); color: var(--on-surface-2);
+}
+.issue-body strong { display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+.issue-body span { font-size: 11px; line-height: 1.55; color: var(--on-surface-2); }
+.dim-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.dim-tags i { font-style: normal; font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: var(--primary-soft); color: var(--primary); }
+
+/* ---------- 右栏：mockup ---------- */
+.mock-wrap { min-width: 0; }
+.mock-label { font-size: 11px; font-weight: 600; color: var(--on-surface-2); margin: 0 0 10px 2px; display: flex; align-items: center; gap: 6px; }
+.mock-label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+.window {
+  background: var(--surface-variant);
+  border: 1px solid var(--outline);
+  border-radius: 13px; overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0,0,0,.05), 0 24px 64px rgba(0,0,0,.12);
+}
+.titlebar {
+  height: 36px; background: #F8F8FA; border-bottom: 1px solid var(--outline);
+  display: flex; align-items: center; padding: 0 13px; gap: 7px; position: relative;
+}
+.dot { width: 11px; height: 11px; border-radius: 50%; }
+.dot.r { background: #FF5F57; } .dot.y { background: #FEBC2E; } .dot.g { background: #28C840; }
+.titlebar span { position: absolute; left: 0; right: 0; text-align: center; font-size: 11.5px; font-weight: 600; color: var(--on-surface-2); pointer-events: none; }
+
+.pane { padding: 18px 20px 16px; }
+.pane-title { font-size: 19px; font-weight: 700; letter-spacing: -.015em; }
+.pane-sub { font-size: 11.5px; color: var(--on-surface-2); margin-top: 3px; }
+
+/* 精简提示条：从大蓝块压成一行 inline 说明 */
+.tip-line {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 11px; color: var(--on-surface-2);
+  margin: 13px 0 12px; padding: 7px 10px;
+  background: var(--primary-soft); border-radius: 8px;
+}
+.tip-line svg { flex: 0 0 13px; color: var(--primary); }
+.tip-line b { color: var(--primary); font-weight: 600; }
+
+/* 卡片 */
+.cards { display: flex; flex-direction: column; gap: 10px; max-height: 322px; overflow-y: auto; padding-right: 5px; scrollbar-width: thin; }
+.card {
+  position: relative; background: var(--surface); border: 1px solid var(--outline);
+  border-radius: var(--r-card); padding: 12px 14px; box-shadow: var(--shadow-card);
+  transition: border-color .18s, box-shadow .18s;
+}
+.card:hover { border-color: var(--outline-strong); box-shadow: 0 2px 4px rgba(0,0,0,.05), 0 10px 28px rgba(0,0,0,.09); }
+.card.on { border-color: var(--primary-border); }
+.card.on::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--primary); }
+.card.off { opacity: .72; }
+
+/* 头部行 */
+.card-head { display: flex; align-items: center; gap: 9px; }
+.badge {
+  flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 10.5px; font-weight: 700; color: #fff;
+  background: var(--primary); cursor: grab;
+}
+.off .badge { background: var(--on-surface-3); }
+.field {
+  height: 28px; border: 1px solid var(--outline); border-radius: var(--r-field);
+  background: var(--surface); padding: 0 9px; font-size: 11.5px; color: var(--on-surface);
+  display: flex; align-items: center; min-width: 0;
+}
+.field.ph { color: var(--on-surface-3); }
+.field.w-name { width: 132px; } .field.w-model { width: 136px; }
+.status-pill {
+  flex: 0 0 auto; font-size: 10px; font-weight: 600; padding: 3px 9px;
+  border-radius: var(--r-pill); display: inline-flex; align-items: center; gap: 4px;
+}
+.status-pill.live { color: #1D7A36; background: var(--success-soft); }
+.status-pill.idle { color: var(--on-surface-2); background: var(--surface-variant); }
+.status-pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.head-actions { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+.icon-btn {
+  width: 26px; height: 26px; border-radius: 6px; border: none; background: transparent;
+  display: grid; place-items: center; color: var(--on-surface-2); cursor: pointer; transition: background .15s, color .15s;
+}
+.icon-btn:hover { background: var(--surface-variant); color: var(--on-surface); }
+.icon-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+.icon-btn svg { width: 13px; height: 13px; }
+.stack { display: flex; flex-direction: column; gap: 0; }
+
+/* 开关行 */
+.toggles { display: flex; align-items: center; gap: 18px; margin: 10px 0 0 33px; }
+.tg { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; color: var(--on-surface); }
+.switch { width: 27px; height: 16px; border-radius: var(--r-pill); background: var(--outline-strong); position: relative; transition: background .2s; flex: 0 0 auto; }
+.switch.on { background: var(--primary); }
+.switch::after { content: ""; position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #fff; top: 2px; left: 2px; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s cubic-bezier(.2,0,0,1); }
+.switch.on::after { transform: translateX(11px); }
+.prio { margin-left: auto; font-size: 10px; color: var(--on-surface-3); background: var(--surface-variant); padding: 3px 8px; border-radius: 5px; }
+
+.divider { height: 1px; background: var(--outline); margin: 11px 0 10px 33px; }
+.rows { display: flex; flex-direction: column; gap: 7px; margin-left: 33px; }
+.row { display: flex; align-items: center; gap: 8px; }
+.row-label { flex: 0 0 52px; display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--on-surface-2); }
+.row-label svg { width: 12px; height: 12px; opacity: .65; }
+.row .field { flex: 1; }
+.field.url { font-family: var(--mono); font-size: 10.5px; }
+.field.key { font-family: var(--mono); font-size: 10.5px; letter-spacing: .02em; }
+.key-ok { font-size: 9.5px; font-weight: 600; color: #1D7A36; background: var(--success-soft); padding: 3px 7px; border-radius: var(--r-pill); white-space: nowrap; }
+.btn {
+  height: 26px; padding: 0 11px; border-radius: 6px; font-size: 10.5px; font-weight: 600;
+  border: 1px solid var(--outline); background: var(--surface); color: var(--on-surface);
+  cursor: pointer; white-space: nowrap; transition: all .15s;
+}
+.btn:hover { border-color: var(--outline-strong); background: var(--surface-variant); }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.icon { width: 26px; padding: 0; display: grid; place-items: center; color: var(--on-surface-3); }
+.btn.icon:hover { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
+
+/* 底栏 */
+.foot { display: flex; align-items: center; gap: 10px; margin-top: 13px; }
+.btn-add { height: 29px; padding: 0 13px; border-radius: 7px; font-size: 11.5px; font-weight: 600; border: none; background: var(--primary); color: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: filter .15s, transform .15s; }
+.btn-add:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn-add svg { width: 13px; height: 13px; }
+.foot-stat { margin-left: auto; font-size: 10.5px; color: var(--on-surface-2); }
+.foot-stat b { color: var(--on-surface); font-weight: 600; }
+.secure-note { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--on-surface-2); margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--outline); }
+.secure-note svg { width: 12px; height: 12px; color: var(--warning); flex: 0 0 auto; }
+
+/* ---------- 下方：改动对照 ---------- */
+.changes { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.change { background: var(--surface); border: 1px solid var(--outline); border-radius: 10px; padding: 14px; box-shadow: var(--shadow-card); }
+.change .n { font-size: 10px; font-weight: 700; color: var(--primary); letter-spacing: .06em; }
+.change h3 { font-size: 12px; font-weight: 600; margin: 5px 0 6px; }
+.change p { font-size: 10.5px; line-height: 1.6; color: var(--on-surface-2); }
+.change .feas { display: inline-block; margin-top: 8px; font-size: 9.5px; padding: 2px 7px; border-radius: 4px; background: var(--success-soft); color: #1D7A36; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="doc-head">
+    <span class="doc-kicker">UI AUDIT · DESIGN PROPOSAL v1</span>
+    <h1>LLM 接口设置页 · 设计提案</h1>
+    <p>目标：在保持现有交互逻辑（显式保存密钥、拖拽排序、原生输入框）不变的前提下，解决视觉层级平、状态不可读、信息重复三个核心问题。先看方案，确认后再动代码。</p>
+  </div>
+
+  <div class="layout">
+    <!-- 左栏：审查 -->
+    <aside class="audit">
+      <h2>UI 审查 · 5 个核心问题</h2>
+      <div class="sub">按设计系统 6 维度评估</div>
+
+      <div class="issue">
+        <div class="issue-num">1</div>
+        <div class="issue-body">
+          <strong>说明信息重复</strong>
+          <span>副标题与蓝色提示条讲的是同一件事，占两行。压成一行 contextual tip。</span>
+          <div class="dim-tags"><i>视觉层级</i><i>间距</i></div>
+        </div>
+      </div>
+      <div class="issue">
+        <div class="issue-num">2</div>
+        <div class="issue-body">
+          <strong>状态不可读</strong>
+          <span>启用/停用只靠描边深浅和号码颜色，扫一眼分不出来。加状态胶囊 + 左侧色条。</span>
+          <div class="dim-tags"><i>色彩系统</i><i>组件一致性</i></div>
+        </div>
+      </div>
+      <div class="issue">
+        <div class="issue-num">3</div>
+        <div class="issue-body">
+          <strong>字号层级过碎</strong>
+          <span>10 / 10.5 / 11 / 11.5 / 12 / 20 六级，且 10px 偏小。收敛到 19/11.5/10 三级。</span>
+          <div class="dim-tags"><i>排版质量</i></div>
+        </div>
+      </div>
+      <div class="issue">
+        <div class="issue-num">4</div>
+        <div class="issue-body">
+          <strong>标签列宽不一致</strong>
+          <span>第一行字段无标签，下面两行标签 34px，开关缩进也是 34px。统一到 52px 网格。</span>
+          <div class="dim-tags"><i>间距与对齐</i></div>
+        </div>
+      </div>
+      <div class="issue">
+        <div class="issue-num">5</div>
+        <div class="issue-body">
+          <strong>密钥缺少状态反馈</strong>
+          <span>遮罩串看不出是「已配置」还是「没填」。加绿色状态标记，无密钥时提示设置。</span>
+          <div class="dim-tags"><i>视觉层级</i><i>现代感</i></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右栏：设计稿 -->
+    <section class="mock-wrap">
+      <div class="mock-label">优化后界面 · 780 × 560 设置窗口（按真实尺寸绘制）</div>
+      <div class="window">
+        <div class="titlebar"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><span>设置</span></div>
+        <div class="pane">
+          <div class="pane-title">LLM 接口</div>
+          <div class="pane-sub">OpenAI 兼容格式 · 按优先级依次调用，失败自动降级</div>
+
+          <div class="tip-line">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+            <span><b>排序</b> ↑↓ 或拖拽序号 · <b>名称等</b> 失焦保存 · <b>API 密钥</b> 点「修改」后保存才生效</span>
+          </div>
+
+          <div class="cards">
+            <!-- 卡片 1：启用 -->
+            <div class="card on">
+              <div class="card-head">
+                <div class="badge" title="拖拽排序">1</div>
+                <div class="field w-name">智谱 GLM</div>
+                <div class="field w-model">glm-4-flash</div>
+                <span class="status-pill live">启用中</span>
+                <div class="head-actions">
+                  <div class="stack">
+                    <button class="icon-btn" title="上移"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+                    <button class="icon-btn" title="下移"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
+                  </div>
+                  <button class="icon-btn" title="测试接口"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+                  <button class="icon-btn danger" title="删除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg></button>
+                </div>
+              </div>
+              <div class="toggles">
+                <span class="tg"><span class="switch on"></span>启用</span>
+                <span class="tg"><span class="switch on"></span>支持视觉（多模态 OCR）</span>
+                <span class="prio">优先级 #1</span>
+              </div>
+              <div class="divider"></div>
+              <div class="rows">
+                <div class="row">
+                  <span class="row-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.5.5l2-2a5 5 0 00-7-7l-1 1M14 11a5 5 0 00-7.5-.5l-2 2a5 5 0 007 7l1-1"/></svg>地址</span>
+                  <div class="field url">https://open.bigmodel.cn/api/paas/v4</div>
+                </div>
+                <div class="row">
+                  <span class="row-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M17 4l3 3M14 7l3 3"/></svg>密钥</span>
+                  <div class="field key">sk-a••••wxyz</div>
+                  <span class="key-ok">已配置</span>
+                  <button class="btn">修改</button>
+                  <button class="btn icon" title="清除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 卡片 2：停用 -->
+            <div class="card off">
+              <div class="card-head">
+                <div class="badge">2</div>
+                <div class="field w-name">OpenAI</div>
+                <div class="field w-model">gpt-4o-mini</div>
+                <span class="status-pill idle">已停用</span>
+                <div class="head-actions">
+                  <div class="stack">
+                    <button class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+                    <button class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
+                  </div>
+                  <button class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+                  <button class="icon-btn danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg></button>
+                </div>
+              </div>
+              <div class="toggles">
+                <span class="tg"><span class="switch"></span>启用</span>
+                <span class="tg"><span class="switch on"></span>支持视觉（多模态 OCR）</span>
+                <span class="prio">优先级 #2</span>
+              </div>
+              <div class="divider"></div>
+              <div class="rows">
+                <div class="row">
+                  <span class="row-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.5.5l2-2a5 5 0 00-7-7l-1 1M14 11a5 5 0 00-7.5-.5l-2 2a5 5 0 007 7l1-1"/></svg>地址</span>
+                  <div class="field url">https://api.openai.com/v1</div>
+                </div>
+                <div class="row">
+                  <span class="row-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M17 4l3 3M14 7l3 3"/></svg>密钥</span>
+                  <div class="field key">sk-p••••3t2s</div>
+                  <span class="key-ok">已配置</span>
+                  <button class="btn">修改</button>
+                  <button class="btn icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 卡片 3：未配置 -->
+            <div class="card off">
+              <div class="card-head">
+                <div class="badge">3</div>
+                <div class="field w-name">本地 Ollama</div>
+                <div class="field w-model ph">model</div>
+                <span class="status-pill idle">已停用</span>
+                <div class="head-actions">
+                  <div class="stack">
+                    <button class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+                    <button class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
+                  </div>
+                  <button class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+                  <button class="icon-btn danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg></button>
+                </div>
+              </div>
+              <div class="toggles">
+                <span class="tg"><span class="switch"></span>启用</span>
+                <span class="tg"><span class="switch"></span>支持视觉（多模态 OCR）</span>
+                <span class="prio">优先级 #3</span>
+              </div>
+              <div class="divider"></div>
+              <div class="rows">
+                <div class="row">
+                  <span class="row-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.5.5l2-2a5 5 0 00-7-7l-1 1M14 11a5 5 0 00-7.5-.5l-2 2a5 5 0 007 7l1-1"/></svg>地址</span>
+                  <div class="field url ph">https://api.xxx.com/v1</div>
+                </div>
+                <div class="row">
+                  <span class="row-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M17 4l3 3M14 7l3 3"/></svg>密钥</span>
+                  <div class="field key ph">未设置</div>
+                  <button class="btn primary">设置</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot">
+            <button class="btn-add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>添加接口</button>
+            <span class="foot-stat">共 <b>3</b> 个 · 启用 <b>1</b> 个</span>
+          </div>
+          <div class="secure-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+            密钥以明文保存在本地 settings.json，界面仅显示遮罩；请勿放到共享或云同步目录。
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 改动对照 -->
+  <div class="changes">
+    <div class="change">
+      <div class="n">CHANGE 01</div>
+      <h3>状态一眼可读</h3>
+      <p>「启用中 / 已停用」胶囊 + 左侧蓝色竖条。扫视列表即可判断哪些接口在生效，不用逐个看开关。</p>
+      <span class="feas">✓ SwiftUI 原生可实现</span>
+    </div>
+    <div class="change">
+      <div class="n">CHANGE 02</div>
+      <h3>密钥状态标记</h3>
+      <p>遮罩串旁加「已配置」绿标；未设置时显示灰色占位 + 主色「设置」按钮。保留显式保存逻辑不变。</p>
+      <span class="feas">✓ 不改密钥保存语义</span>
+    </div>
+    <div class="change">
+      <div class="n">CHANGE 03</div>
+      <h3>层级收敛与对齐</h3>
+      <p>提示压成一行、字号收敛到 3 级、标签列统一 52px、操作图标按钮化并靠右成组。留白更均匀。</p>
+      <span class="feas">✓ 保持 ScrollView + 原生输入框</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

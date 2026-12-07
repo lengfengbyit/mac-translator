@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>划译 · 全页面统一风格设计稿 v1</title>
+<style>
+:root{
+  --primary:#0A84FF; --primary-soft:rgba(10,132,255,.10); --primary-border:rgba(10,132,255,.32);
+  --success:#34C759; --success-soft:rgba(52,199,89,.12); --success-ink:#1D7A36;
+  --warning:#FF9F0A; --warning-soft:rgba(255,159,10,.12); --warning-ink:#9A5B00;
+  --danger:#FF453A; --danger-soft:rgba(255,69,58,.10);
+  --purple:#BF5AF2; --purple-soft:rgba(191,90,242,.12);
+  --surface:#FFFFFF; --variant:#F7F7F9; --canvas:#EDEDF1;
+  --outline:rgba(60,60,67,.18); --outline-strong:rgba(60,60,67,.30);
+  --ink:#1C1C1E; --ink2:#6E6E73; --ink3:#AEAEB2;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;
+  --r-card:12px;--r-field:7px;--r-pill:999px;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
+  --mono:"SF Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:linear-gradient(160deg,#F5F5F8,#E9EAF0);color:var(--ink);padding:36px 30px 56px;min-height:100vh;-webkit-font-smoothing:antialiased}
+.page{max-width:1200px;margin:0 auto}
+.doc-head{margin-bottom:24px}
+.kicker{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:var(--primary);background:var(--primary-soft);padding:5px 10px;border-radius:var(--r-pill);margin-bottom:10px}
+.doc-head h1{font-size:27px;font-weight:700;letter-spacing:-.02em;margin-bottom:5px}
+.doc-head p{font-size:13px;color:var(--ink2);line-height:1.6;max-width:760px}
+
+/* 设计系统概览 */
+.tokens{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:26px}
+.token-card{background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+.token-card h3{font-size:11px;font-weight:700;color:var(--ink2);margin-bottom:10px;letter-spacing:.03em}
+.scale{display:flex;align-items:baseline;gap:7px;margin-bottom:5px}
+.scale i{font-style:normal;color:var(--ink3);font-size:9.5px;width:44px}
+.scale b{font-weight:600}
+.swatches{display:flex;gap:5px;flex-wrap:wrap}
+.sw{width:28px;height:28px;border-radius:7px;border:1px solid rgba(0,0,0,.06);position:relative}
+.sw span{position:absolute;bottom:-15px;left:0;font-size:8px;color:var(--ink3)}
+.radii{display:flex;gap:10px;align-items:flex-end;height:40px}
+.radii div{background:var(--primary-soft);border:1px solid var(--primary-border);width:46px;text-align:center;font-size:9px;color:var(--primary);padding-top:12px}
+.btn-demo{display:flex;gap:6px;flex-wrap:wrap}
+.btn-demo em{font-style:normal;font-size:9.5px;padding:5px 10px;border-radius:6px;border:1px solid var(--outline)}
+.btn-demo .p{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.btn-demo .s{background:var(--surface)}
+.btn-demo .t{border-color:transparent;background:transparent;color:var(--ink2)}
+
+/* 主体：导航 + 舞台 */
+.layout{display:grid;grid-template-columns:184px minmax(0,1fr);gap:22px;align-items:start}
+.sidebar{background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:8px;box-shadow:var(--shadow);position:sticky;top:20px}
+.nav{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:none;background:transparent;border-radius:7px;font-size:12px;color:var(--ink);cursor:pointer;text-align:left;font-family:var(--font)}
+.nav:hover{background:var(--variant)}
+.nav.active{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.nav svg{width:15px;height:15px;flex:0 0 15px}
+.nav .tag{margin-left:auto;font-size:9px;color:var(--ink3);font-weight:400}
+.nav.active .tag{color:var(--primary)}
+.stage{min-width:0}
+.panel{display:none}
+.panel.active{display:block}
+.stage-title{font-size:11px;color:var(--ink2);margin:0 0 9px 2px;display:flex;align-items:center;gap:7px}
+.stage-title::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--success)}
+.stage-title .note{margin-left:auto;color:var(--ink3)}
+
+/* 窗口外壳 */
+.window{background:var(--variant);border:1px solid var(--outline);border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.05),0 22px 56px rgba(0,0,0,.10)}
+.titlebar{height:34px;background:#F8F8FA;border-bottom:1px solid var(--outline);display:flex;align-items:center;gap:7px;padding:0 12px;position:relative}
+.dot{width:10px;height:10px;border-radius:50%}.dot.r{background:#FF5F57}.dot.y{background:#FEBC2E}.dot.g{background:#28C840}
+.titlebar span{position:absolute;left:0;right:0;text-align:center;font-size:11px;font-weight:600;color:var(--ink2)}
+.pane{padding:18px 20px 16px;min-height:470px}
+.pane-title{font-size:19px;font-weight:700;letter-spacing:-.015em}
+.pane-sub{font-size:11.5px;color:var(--ink2);margin-top:3px}
+.tip{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--ink2);margin:13px 0 12px;padding:7px 10px;background:var(--primary-soft);border-radius:8px}
+.tip svg{width:13px;height:13px;color:var(--primary);flex:0 0 13px}
+.tip b{color:var(--primary);font-weight:600}
+
+/* 通用 UI */
+.section-title{font-size:12px;font-weight:600;margin:18px 0 10px}
+.section-title:first-child{margin-top:0}
+.group{background:var(--surface);border:1px solid var(--outline);border-radius:var(--r-card);padding:14px;box-shadow:var(--shadow);margin-bottom:10px}
+.group.on{border-color:var(--primary-border)}
+.setting-row{display:flex;align-items:center;gap:10px;padding:9px 0}
+.setting-row+.setting-row{border-top:1px solid var(--outline)}
+.setting-main{flex:1;min-width:0}
+.setting-main b{display:block;font-size:12px;font-weight:600;margin-bottom:2px}
+.setting-main span{display:block;font-size:10.5px;color:var(--ink2);line-height:1.5}
+.field{height:28px;border:1px solid var(--outline);border-radius:var(--r-field);background:var(--surface);padding:0 9px;font-size:11.5px;display:flex;align-items:center;min-width:0}
+.field.ph{color:var(--ink3)}
+.field.w100{width:100%}.field.w132{width:132px}.field.w220{width:220px}.field.w300{width:300px}
+.field.mono{font-family:var(--mono);font-size:10.5px}
+.switch{width:27px;height:16px;border-radius:var(--r-pill);background:var(--outline-strong);position:relative;flex:0 0 auto;transition:background .2s}
+.switch.on{background:var(--primary)}
+.switch::after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;top:2px;left:2px;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .2s}
+.switch.on::after{transform:translateX(11px)}
+.pill{font-size:10px;font-weight:600;padding:3px 9px;border-radius:var(--r-pill);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.pill::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.pill.ok{color:var(--success-ink);background:var(--success-soft)}
+.pill.warn{color:var(--warning-ink);background:var(--warning-soft)}
+.pill.off{color:var(--ink2);background:var(--variant)}
+.pill.info{color:var(--primary);background:var(--primary-soft)}
+.tag{font-size:10px;padding:3px 8px;border-radius:var(--r-pill);background:var(--variant);color:var(--ink2);white-space:nowrap}
+.btn{height:26px;padding:0 11px;border-radius:6px;font-size:10.5px;font-weight:600;border:1px solid var(--outline);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--variant);border-color:var(--outline-strong)}
+.btn.p{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.icon{width:26px;padding:0;display:grid;place-items:center;color:var(--ink2)}
+.btn.icon:hover{color:var(--danger);background:var(--danger-soft);border-color:transparent}
+.segmented{display:inline-flex;background:var(--variant);border-radius:7px;padding:2px;border:1px solid var(--outline)}
+.segmented span{font-size:11px;padding:5px 13px;border-radius:5px;color:var(--ink2)}
+.segmented span.sel{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.slider{height:4px;background:var(--outline);border-radius:9px;position:relative;margin:12px 0 6px;width:100%;max-width:440px}
+.slider::before{content:"";position:absolute;left:0;top:0;bottom:0;width:62%;background:var(--primary);border-radius:9px}
+.slider i{position:absolute;left:62%;top:50%;transform:translate(-50%,-50%);width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.hint{font-size:10.5px;color:var(--ink2);line-height:1.55}
+.link{font-size:11px;color:var(--primary);cursor:pointer}
+.secure{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--ink2);margin-top:12px;padding-top:10px;border-top:1px solid var(--outline)}
+.secure svg{width:12px;height:12px;color:var(--warning);flex:0 0 auto}
+.foot{display:flex;align-items:center;gap:10px;margin-top:13px}
+.foot .stat{margin-left:auto;font-size:10.5px;color:var(--ink2)}
+.foot .stat b{color:var(--ink)}
+
+/* LLM 卡片 */
+.cards{display:flex;flex-direction:column;gap:10px;max-height:322px;overflow:auto;padding-right:5px}
+.card{position:relative;background:var(--surface);border:1px solid var(--outline);border-radius:var(--r-card);padding:12px 14px;box-shadow:var(--shadow)}
+.card.on{border-color:var(--primary-border)}
+.card.on::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
+.card.off{opacity:.72}
+.card-head{display:flex;align-items:center;gap:9px}
+.badge{flex:0 0 24px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff;background:var(--primary)}
+.off .badge{background:var(--ink3)}
+.head-actions{margin-left:auto;display:flex;align-items:center;gap:2px}
+.stack{display:flex;flex-direction:column}
+.icon-btn{width:26px;height:26px;border:none;background:transparent;border-radius:6px;display:grid;place-items:center;color:var(--ink2);cursor:pointer}
+.icon-btn:hover{background:var(--variant);color:var(--ink)}
+.icon-btn.danger:hover{background:var(--danger-soft);color:var(--danger)}
+.icon-btn svg{width:13px;height:13px}
+.toggles{display:flex;align-items:center;gap:18px;margin:10px 0 0 33px}
+.tg{display:inline-flex;align-items:center;gap:7px;font-size:11px}
+.prio{margin-left:auto;font-size:10px;color:var(--ink3);background:var(--variant);padding:3px 8px;border-radius:5px}
+.divider{height:1px;background:var(--outline);margin:11px 0 10px 33px}
+.rows{display:flex;flex-direction:column;gap:7px;margin-left:33px}
+.row{display:flex;align-items:center;gap:8px}
+.row-label{flex:0 0 52px;display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ink2)}
+.row-label svg{width:12px;height:12px;opacity:.6}
+.row .field{flex:1}
+
+/* 模式选择卡（OCR） */
+.mode-card{background:var(--surface);border:1px solid var(--outline);border-radius:var(--r-card);padding:14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.mode-card.sel{border-color:var(--primary-border)}
+.mode-card .head{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.mode-ico{width:26px;height:26px;border-radius:7px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center}
+.mode-ico svg{width:14px;height:14px}
+.mode-card h4{font-size:12.5px;font-weight:600}
+.mode-card p{font-size:10.5px;color:var(--ink2);line-height:1.55}
+.mode-card .tags{display:flex;gap:5px;margin-top:9px;flex-wrap:wrap}
+
+/* 历史 */
+.history{width:100%;height:414px;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--outline);border-radius:var(--r-card);overflow:hidden}
+.htoolbar{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--outline)}
+.hrow{display:flex;gap:10px;padding:11px 13px;border-bottom:1px solid var(--outline)}
+.hrow .meta{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.hrow .orig{font-size:10.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow .trans{font-size:12px;margin-top:3px}
+.hrow .sub{display:flex;gap:8px;margin-top:5px;font-size:9.5px}
+.hrow .sub .g{color:var(--success-ink)}.hrow .sub .o{color:var(--warning-ink)}
+
+/* 结果窗 */
+.result-window{width:440px;background:var(--surface);border:1px solid var(--outline);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.rtbar{height:36px;border-bottom:1px solid var(--outline);display:flex;align-items:center;gap:4px;padding:0 12px}
+.rtbar .close{width:11px;height:11px;border-radius:50%;background:var(--danger);margin-right:12px}
+.rtbtn{width:26px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--ink2)}
+.rtbtn.act{background:var(--primary-soft);color:var(--primary)}
+.rtbtn svg{width:13px;height:13px}
+.rtbar .src{margin-left:auto;font-size:10px;color:var(--ink2)}
+.rbody{padding:12px;display:flex;flex-direction:column;gap:10px}
+.rcard{background:var(--variant);border-radius:10px;padding:12px}
+.rtxt{font-size:15px;line-height:1.5}
+.rmeta{display:flex;align-items:center;gap:10px;margin-top:10px}
+.rmeta .sp{margin-left:auto;font-size:10px;color:var(--primary);background:var(--primary-soft);padding:3px 8px;border-radius:var(--r-pill)}
+.langbar{display:flex;align-items:center;height:34px;background:var(--variant);border-radius:10px;padding:0 12px;font-size:12px;gap:8px}
+.langbar .mid{margin:0 auto;color:var(--ink2)}
+.langbar .chev{font-size:9px;color:var(--ink2)}
+
+/* 底部改造分级 */
+.grades{margin-top:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.grade{background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:15px;box-shadow:var(--shadow)}
+.grade .lab{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--primary)}
+.grade h3{font-size:12.5px;font-weight:600;margin:5px 0 7px}
+.grade p{font-size:10.5px;color:var(--ink2);line-height:1.6}
+.grade ul{margin:9px 0 0 14px;font-size:10.5px;color:var(--ink2);line-height:1.75}
+.grade .cost{display:inline-block;margin-top:10px;font-size:9.5px;padding:2px 7px;border-radius:4px;background:var(--success-soft);color:var(--success-ink)}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="doc-head">
+    <span class="kicker">DESIGN SYSTEM · 全页面统一方案 v1</span>
+    <h1>划译 · 全页面风格统一设计稿</h1>
+    <p>7 个页面已全部审查。方案不是逐页重画，而是先定一套 token 和共享组件，再按 A/B/C 三级改造。左侧切换查看每个页面的目标样式。本轮只出方案，未动代码。</p>
+  </div>
+
+  <!-- 设计系统 token -->
+  <div class="tokens">
+    <div class="token-card">
+      <h3>字号 · 六级收敛到三级</h3>
+      <div class="scale"><i>标题</i><b style="font-size:17px">19 / 700</b></div>
+      <div class="scale"><i>分组</i><b style="font-size:13px">12 / 600</b></div>
+      <div class="scale"><i>正文</i><b style="font-size:11.5px">11.5 / 400</b></div>
+      <div class="scale"><i>辅助</i><b style="font-size:10.5px;color:var(--ink2)">10.5 / 400</b></div>
+    </div>
+    <div class="token-card">
+      <h3>色彩 · 语义化</h3>
+      <div class="swatches">
+        <div class="sw" style="background:var(--primary)"></div>
+        <div class="sw" style="background:var(--success)"></div>
+        <div class="sw" style="background:var(--warning)"></div>
+        <div class="sw" style="background:var(--danger)"></div>
+        <div class="sw" style="background:var(--purple)"></div>
+        <div class="sw" style="background:var(--ink3)"></div>
+      </div>
+      <div class="hint" style="margin-top:20px">主色仅用于焦点与启用态；绿=就绪、橙=待处理、灰=停用。</div>
+    </div>
+    <div class="token-card">
+      <h3>圆角 · 三档</h3>
+      <div class="radii">
+        <div style="border-radius:12px">12 卡片</div>
+        <div style="border-radius:7px">7 输入</div>
+        <div style="border-radius:6px">6 按钮</div>
+      </div>
+      <div class="hint" style="margin-top:11px">胶囊统一 999px。当前 9/10/11 混用全部收敛。</div>
+    </div>
+    <div class="token-card">
+      <h3>按钮 · 三级层级</h3>
+      <div class="btn-demo">
+        <em class="p">主操作</em><em class="s">次操作</em><em class="t">工具</em>
+      </div>
+      <div class="hint" style="margin-top:13px">Filled 每页最多一个；工具图标 26×26，hover 出底色。</div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <nav class="sidebar">
+      <button class="nav active" data-p="llm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6M9 13h6"/></svg>LLM 接口<span class="tag">A</span></button>
+      <button class="nav" data-p="ocr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>OCR 识别<span class="tag">B</span></button>
+      <button class="nav" data-p="general"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>通用<span class="tag">A</span></button>
+      <button class="nav" data-p="permission"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>权限<span class="tag">B</span></button>
+      <button class="nav" data-p="hotkey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>快捷键<span class="tag">B</span></button>
+      <button class="nav" data-p="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>历史<span class="tag">C</span></button>
+      <button class="nav" data-p="result"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h7"/></svg>结果窗<span class="tag">C</span></button>
+    </nav>
+
+    <div class="stage">
+      <!-- LLM -->
+      <section class="panel active" id="llm">
+        <div class="stage-title">LLM 接口 <span class="note">上次已确认的设计稿，作为全站基准</span></div>
+        <div class="window"><div class="titlebar"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><span>设置</span></div>
+        <div class="pane">
+          <div class="pane-title">LLM 接口</div><div class="pane-sub">OpenAI 兼容格式 · 按优先级依次调用，失败自动降级</div>
+          <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span><b>排序</b> ↑↓ 或拖拽序号 · <b>名称等</b> 失焦保存 · <b>API 密钥</b> 点「修改」后保存才生效</span></div>
+          <div class="cards">
+            <div class="card on"><div class="card-head"><div class="badge">1</div><div class="field w132">智谱 GLM</div><div class="field w132">glm-4-flash</div><span class="pill ok">启用中</span><div class="head-actions"><div class="stack"><button class="icon-btn">↑</button><button class="icon-btn">↓</button></div><button class="icon-btn">✈</button><button class="icon-btn danger">🗑</button></div></div>
+              <div class="toggles"><span class="tg"><span class="switch on"></span>启用</span><span class="tg"><span class="switch on"></span>支持视觉（多模态 OCR）</span><span class="prio">优先级 #1</span></div>
+              <div class="divider"></div><div class="rows">
+                <div class="row"><span class="row-label">🔗 地址</span><div class="field mono">https://open.bigmodel.cn/api/paas/v4</div></div>
+                <div class="row"><span class="row-label">🔑 密钥</span><div class="field mono">sk-a••••wxyz</div><span class="pill ok">已配置</span><button class="btn">修改</button><button class="btn icon">⊗</button></div>
+              </div></div>
+            <div class="card off"><div class="card-head"><div class="badge">2</div><div class="field w132">OpenAI</div><div class="field w132">gpt-4o-mini</div><span class="pill off">已停用</span><div class="head-actions"><div class="stack"><button class="icon-btn">↑</button><button class="icon-btn">↓</button></div><button class="icon-btn">✈</button><button class="icon-btn danger">🗑</button></div></div>
+              <div class="toggles"><span class="tg"><span class="switch"></span>启用</span><span class="tg"><span class="switch on"></span>支持视觉（多模态 OCR）</span><span class="prio">优先级 #2</span></div>
+              <div class="divider"></div><div class="rows">
+                <div class="row"><span class="row-label">🔗 地址</span><div class="field mono">https://api.openai.com/v1</div></div>
+                <div class="row"><span class="row-label">🔑 密钥</span><div class="field mono">sk-p••••3t2s</div><span class="pill ok">已配置</span><button class="btn">修改</button><button class="btn icon">⊗</button></div>
+              </div></div>
+          </div>
+          <div class="foot"><button class="btn p">＋ 添加接口</button><span class="stat">共 <b>3</b> 个 · 启用 <b>1</b> 个</span></div>
+          <div class="secure">⚠ 密钥以明文保存在本地 settings.json，界面仅显示遮罩；请勿放到共享或云同步目录。</div>
+        </div></div>
+      </section>
+
+      <!-- OCR -->
+      <section class="panel" id="ocr">
+        <div class="stage-title">OCR 识别 <span class="note">改：emoji → SF Symbol、模式卡选中态、状态胶囊化</span></div>
+        <div class="window"><div class="titlebar"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><span>设置</span></div>
+        <div class="pane">
+          <div class="pane-title">OCR 识别</div><div class="pane-sub">选择截图后的识别方式，切换即时生效并保存</div>
+          <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>切换后<b>立即生效</b>并保存；多模态模式只调用已勾选「支持视觉」的接口。</span></div>
+          <div class="segmented"><span class="sel">本地 Vision</span><span>多模态 LLM</span></div>
+          <div style="height:12px"></div>
+          <div class="mode-card sel"><div class="head"><div class="mode-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg></div><h4>本地 Vision</h4><span class="pill ok" style="margin-left:auto">当前</span></div>
+            <p>使用系统 VNRecognizeTextRequest 在本地识别文字（zh-Hans / en-US），再将文字交给 LLM 翻译。无需联网、零 OCR 成本，隐私保护更好。</p><div class="tags"><span class="tag">离线可用</span><span class="tag">零成本</span><span class="tag">印刷体准确</span></div></div>
+          <div class="mode-card"><div class="head"><div class="mode-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div><h4>多模态 LLM</h4></div>
+            <p>将截图直接发送给支持视觉的模型，由其识别并翻译。复杂版式 / 图文混排效果更好，但按图计费且需联网。</p><div class="tags"><span class="tag">高精度</span><span class="tag">按量计费</span><span class="tag">需联网</span></div></div>
+          <div class="group">
+            <div class="setting-row"><div class="setting-main"><b>识别语言</b><span>本地模式固定</span></div><span class="pill info">zh-Hans · en-US</span></div>
+            <div class="setting-row"><div class="setting-main"><b>屏幕录制权限</b><span>区域截图必需，未授权只能截到桌面壁纸</span></div><span class="pill warn">待授权</span><button class="btn">前往设置</button></div>
+          </div>
+          <div class="hint" style="margin-top:11px">授权后回到本页，状态会自动刷新；仍显示未授权请退出并重新打开应用。</div>
+        </div></div>
+      </section>
+
+      <!-- 通用 -->
+      <section class="panel" id="general">
+        <div class="stage-title">通用 <span class="note">改：Divider 堆叠 → 分组卡片，控件右对齐</span></div>
+        <div class="window"><div class="titlebar"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><span>设置</span></div>
+        <div class="pane">
+          <div class="pane-title">通用</div><div class="pane-sub">翻译语言、结果窗外观与数据管理，修改即时保存</div>
+          <div class="section-title">结果窗外观</div>
+          <div class="group">
+            <div class="setting-row"><div class="setting-main"><b>背景不透明度</b><span>数值越大背景越实，文字始终完全不透明</span></div><span class="pill info" style="font-family:var(--mono)">62%</span></div>
+            <div class="slider"><i></i></div>
+            <div class="setting-row"><div class="setting-main"><span>拖动结果窗顶部标题栏可移动，位置自动记住</span></div><button class="btn">恢复默认</button><button class="btn">重置位置</button></div>
+          </div>
+          <div class="section-title">朗读音色</div>
+          <div class="group">
+            <div class="setting-row"><div class="setting-main"><b>音色</b><span>按文本语言自动匹配对应语种，已排除特效音</span></div><div class="field w220">笛笛 / 标准</div></div>
+            <div class="setting-row"><div class="setting-main"><span>试听</span></div><button class="btn">试听中文</button><button class="btn">试听英文</button></div>
+          </div>
+          <div class="section-title">翻译语言</div>
+          <div class="group">
+            <div class="setting-row"><div class="setting-main"><b>目标语言策略</b><span>中文→英文，英文及其他→简体中文；可在结果窗临时改</span></div><div class="segmented"><span class="sel">自动</span><span>固定</span></div></div>
+            <div class="setting-row"><div class="setting-main"><b>源语言自动检测</b><span>关闭后可手动指定源语言</span></div><span class="switch on"></span></div>
+            <div class="setting-row"><div class="setting-main"><b>结果缓存</b><span>相同内容命中缓存，上限 500 条 LRU 淘汰</span></div><span class="switch on"></span></div>
+          </div>
+          <div class="group" style="border-color:rgba(255,69,58,.25)">
+            <div class="setting-row"><div class="setting-main"><b style="color:var(--danger)">清除历史与缓存</b><span>本地数据不会上传，清除后不可恢复</span></div><button class="btn">清除…</button></div>
+          </div>
+        </div></div>
+      </section>
+
+      <!-- 权限 -->
+      <section class="panel" id="permission">
+        <div class="stage-title">权限 <span class="note">改：每行拆成卡片，状态用胶囊，去掉重复 Divider</span></div>
+        <div class="window"><div class="titlebar"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><span>设置</span></div>
+        <div class="pane">
+          <div class="pane-title">权限</div><div class="pane-sub">按需申请 · 一键跳转系统设置 · 未授权功能将禁用</div>
+          <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>授权后回到本页状态<b>自动刷新</b>；如仍显示未授权，请退出并重新打开应用。</span></div>
+          <div class="group"><div class="setting-row"><div class="setting-main"><b>辅助功能</b><span>读取选中的文本以唤起划词翻译</span></div><span class="pill ok">已授权</span><button class="btn">前往设置</button></div></div>
+          <div class="group"><div class="setting-row"><div class="setting-main"><b>屏幕录制</b><span>区域截图必需，未授权时框选只会截到壁纸</span></div><span class="pill warn">待授权</span><button class="btn">前往设置</button></div></div>
+          <div class="group"><div class="setting-row"><div class="setting-main"><b>通知</b><span>翻译失败时显示提示</span></div><span class="pill off">未使用</span><button class="btn">前往设置</button></div></div>
+          <div style="margin-top:12px"><button class="btn">↻ 重新检测权限</button></div>
+          <div class="secure">⚠ 选中的文本与截图会发送给你配置的第三方 LLM。可配置本地 Ollama（http://localhost:11434/v1）实现零外发。</div>
+        </div></div>
+      </section>
+
+      <!-- 快捷键 -->
+      <section class="panel" id="hotkey">
+        <div class="stage-title">快捷键 <span class="note">改：录制按钮状态化，冲突用语义色，统一卡片</span></div>
+        <div class="window"><div class="titlebar"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><span>设置</span></div>
+        <div class="pane">
+          <div class="pane-title">快捷键</div><div class="pane-sub">全局快捷键 · 在任何 App 中均可唤起</div>
+          <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>点击右侧按键显示后<b>直接按下新组合</b>即可录制，Esc 取消。</span></div>
+          <div class="group"><div class="setting-row"><div class="setting-main"><b>划词翻译</b><span>选中文本后唤起翻译</span></div><span class="pill ok">⌥ D</span><button class="btn" style="min-width:90px">⌥ D</button></div></div>
+          <div class="group"><div class="setting-row"><div class="setting-main"><b>OCR 翻译</b><span>框选屏幕区域后识别翻译</span></div><span class="pill ok">⌥⇧ S</span><button class="btn" style="min-width:90px">⌥⇧ S</button></div></div>
+          <div class="group"><div class="setting-row"><div class="setting-main"><b>输入翻译</b><span>打开输入框，输入后回车翻译</span></div><span class="pill ok">⌥⇧ I</span><button class="btn" style="min-width:90px">⌥⇧ I</button></div></div>
+          <div class="group"><div class="setting-row"><div class="setting-main"><b>关闭结果窗</b><span>也可点击窗外关闭</span></div><span class="pill off">Esc · 固定</span></div></div>
+        </div></div>
+      </section>
+
+      <!-- 历史 -->
+      <section class="panel" id="history">
+        <div class="stage-title">历史 <span class="note">改：Badge 配色收敛、时间/来源/接口统一层级，轻改</span></div>
+        <div class="window"><div class="titlebar"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><span>历史记录</span></div>
+        <div class="pane" style="padding:14px">
+          <div class="history">
+            <div class="htoolbar"><div class="segmented"><span class="sel">全部</span><span>收藏</span></div><div class="field" style="flex:1;max-width:220px;color:var(--ink3)">🔎 搜索原文或译文…</div><button class="btn" style="margin-left:auto">清空</button></div>
+            <div class="hrow"><div style="flex:1"><div class="meta"><span style="font-size:10px;color:var(--ink3)">20:14</span><span class="pill info" style="padding:2px 8px">划词</span></div><div class="orig">Design systems are the shared language...</div><div class="trans">设计系统是团队共享的语言。</div><div class="sub"><span class="g">智谱 GLM</span><span>glm-4-flash</span><span style="color:var(--ink3)">0.8s</span></div></div><span style="color:#FFD60A">★</span></div>
+            <div class="hrow"><div style="flex:1"><div class="meta"><span style="font-size:10px;color:var(--ink3)">20:09</span><span class="pill info" style="padding:2px 8px;background:var(--purple-soft);color:var(--purple)">OCR</span></div><div class="orig">[图片内容]</div><div class="trans">截图中识别出的文字内容…</div><div class="sub"><span class="g">OpenAI</span><span class="o">由智谱 GLM 降级</span><span style="color:var(--ink3)">2.1s</span></div></div><span style="color:var(--ink3)">☆</span></div>
+            <div class="hrow"><div style="flex:1"><div class="meta"><span style="font-size:10px;color:var(--ink3)">19:58</span><span class="pill info" style="padding:2px 8px">划词</span></div><div class="orig">The quick brown fox jumps over...</div><div class="trans">敏捷的棕色狐狸跳过了懒狗。</div><div class="sub"><span class="g">智谱 GLM</span><span style="color:var(--ink3)">缓存 · 0.0s</span></div></div><span style="color:var(--ink3)">☆</span></div>
+          </div>
+        </div></div>
+      </section>
+
+      <!-- 结果窗 -->
+      <section class="panel" id="result">
+        <div class="stage-title">结果窗 <span class="note">改：仅对齐圆角/按钮/图层级，保留悬浮窗独立语言</span></div>
+        <div class="window" style="padding:20px;background:var(--canvas)">
+          <div class="result-window">
+            <div class="rtbar"><div class="close"></div><span class="rtbtn act">⌖</span><span class="rtbtn">☆</span><span class="rtbtn">⧉</span><span class="rtbtn">↻</span><span class="rtbtn">⌨</span><span class="src">✂️ 划词 · 拖动移动</span></div>
+            <div class="rbody">
+              <div class="rcard"><div class="rtxt">Design systems are the shared language between designers and engineers.</div><div class="rmeta"><span class="rtbtn">🔊</span><span class="rtbtn">⧉</span><span class="sp">自动检测语言</span></div></div>
+              <div class="langbar"><span>自动检测</span><span class="mid">⇄</span><span>English <span class="chev">⌄</span></span></div>
+              <div class="rcard"><div style="display:flex;align-items:center;gap:7px;margin-bottom:9px"><span style="color:var(--primary)">✦</span><b style="font-size:12px">智谱 GLM</b><span style="font-size:10px;color:var(--ink2)">glm-4-flash</span><span style="margin-left:auto;color:var(--ink2)">⌃</span></div><div class="rtxt">设计系统是设计师与工程师之间的共享语言。</div><div class="rmeta"><span class="rtbtn">🔊</span><span class="rtbtn">⧉</span><span class="rtbtn">↻</span><span style="margin-left:auto;font-size:10px;color:var(--ink2)">0.8s</span></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 改造分级 -->
+  <div class="grades">
+    <div class="grade"><div class="lab">A 级 · 结构改造</div><h3>LLM 接口 / 通用</h3><p>信息组织方式变了：卡片化、状态化、提示压成一行。视觉收益最大。</p><ul><li>LLM：上次已确认的设计稿</li><li>通用：5 段 Divider → 4 个分组卡片</li></ul><span class="cost">2 个文件</span></div>
+    <div class="grade"><div class="lab">B 级 · 中等改造</div><h3>OCR / 权限 / 快捷键</h3><p>保留结构，换组件：模式卡选中态、状态胶囊、录制按钮状态化。</p><ul><li>去 emoji，全改 SF Symbol</li><li>StatusRow 升级为语义色胶囊</li></ul><span class="cost">3 个文件</span></div>
+    <div class="grade"><div class="lab">C 级 · 轻度对齐</div><h3>历史 / 结果窗</h3><p>只统一圆角、按钮、字号和 Badge 配色。结果窗是悬浮面板，保持独立气质。</p><ul><li>历史：Badge 配色收敛</li><li>结果窗：不换布局，只对齐 token</li></ul><span class="cost">2 个文件</span></div>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.nav').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('.nav').forEach(function(b){b.classList.remove('active')});
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.p).classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
