@@ -2,6 +2,8 @@
 
 > A macOS menu-bar translator: hotkey selection translation, typed-input translation and screenshot OCR, powered by any OpenAI-compatible LLM.
 
+> 设计稿与产品原型：[在线预览](https://lengfengbyit.github.io/mac-translator/)（GitHub Pages，含全页面统一风格设计稿、LLM 接口页设计提案、可交互产品原型）。
+
 一个常驻菜单栏的 macOS 翻译工具。选中文字按快捷键即译，或直接输入文字回车即译，也可框选屏幕任意区域做 OCR 翻译；翻译模型完全由你自己配置，支持多个 OpenAI 兼容接口按优先级自动故障切换。历史、收藏、缓存全部本地持久化——没有账号、没有订阅、没有第三方运行时依赖。
 
 ![结果页浅色效果](结果页-浅色效果.png)
