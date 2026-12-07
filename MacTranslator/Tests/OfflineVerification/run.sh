@@ -241,3 +241,22 @@ if [ $? -ne 0 ]; then
 fi
 
 "$LLM_PANE_OUT" || exit 1
+
+# ===== 设置页 B 级统一风格渲染探针（OCR / 权限 / 快捷键）=====
+SETTINGS_PANES_OUT="/tmp/qa_settings_panes_probe"
+swiftc -parse-as-library -target x86_64-apple-macosx13.0 \
+  -framework AppKit \
+  -framework SwiftUI \
+  "$SRC/UI/Shared/Components.swift" \
+  "$SRC/UI/panes/OCRPane.swift" \
+  "$SRC/UI/panes/PermissionPane.swift" \
+  "$SRC/UI/panes/HotkeyPane.swift" \
+  "Tests/OfflineVerification/SettingsPanesProbe.swift" \
+  -o "$SETTINGS_PANES_OUT"
+
+if [ $? -ne 0 ]; then
+  echo "设置页渲染探针编译失败"
+  exit 1
+fi
+
+"$SETTINGS_PANES_OUT" || exit 1

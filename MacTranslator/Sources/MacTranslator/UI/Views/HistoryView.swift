@@ -51,7 +51,7 @@ struct HistoryView: View {
             .pickerStyle(.segmented)
             .frame(width: 180)
 
-            TextField("🔎 搜索原文或译文…", text: $vm.searchText)
+            TextField("搜索原文或译文…", text: $vm.searchText)
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 220)
 
@@ -73,15 +73,15 @@ struct HistoryView: View {
                         .foregroundColor(.secondary)
                     Badge(
                         text: record.sourceType.displayName,
-                        tint: record.sourceType == .ocr ? .purple : .blue
+                        tint: record.sourceType == .ocr ? .purple : .accentColor
                     )
                 }
                 Text(record.original)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 10.5))
                     .foregroundColor(.secondary)
                     .lineLimit(1)
                 Text(record.translated)
-                    .font(.system(size: 13))
+                    .font(.system(size: 12))
                     .lineLimit(2)
                 HStack(spacing: 6) {
                     Text(record.interfaceName)

@@ -6,52 +6,68 @@ struct HotkeyPane: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 PaneHeader(title: "快捷键", detail: "全局快捷键 · 在任何 App 中均可唤起")
-                InfoBanner(text: "点击右侧按键显示后直接按下新组合即可录制；若组合被系统或其他 App 占用，会显示冲突提示。")
+                InfoBanner(text: "点击按键显示后直接按下新组合即可录制；若组合被占用会显示冲突提示，Esc 取消。")
 
-                HotkeyRecorder(
-                    title: "划词翻译",
-                    detail: "选中文本后唤起翻译",
-                    binding: vm.settings.hotkeys.selection
-                ) { binding in
-                    vm.updateHotkey(binding, for: .selection)
-                }
-                .frame(height: 56)
+                groupCard {
+                    HotkeyRecorder(
+                        title: "划词翻译",
+                        detail: "选中文本后唤起翻译",
+                        binding: vm.settings.hotkeys.selection
+                    ) { binding in
+                        vm.updateHotkey(binding, for: .selection)
+                    }
 
-                HotkeyRecorder(
-                    title: "OCR 翻译",
-                    detail: "框选屏幕区域后识别翻译",
-                    binding: vm.settings.hotkeys.ocr
-                ) { binding in
-                    vm.updateHotkey(binding, for: .ocr)
-                }
-                .frame(height: 56)
+                    Divider()
 
-                HotkeyRecorder(
-                    title: "输入翻译",
-                    detail: "打开输入框，输入文字后按回车翻译",
-                    binding: vm.settings.hotkeys.input
-                ) { binding in
-                    vm.updateHotkey(binding, for: .input)
+                    HotkeyRecorder(
+                        title: "OCR 翻译",
+                        detail: "框选屏幕区域后识别翻译",
+                        binding: vm.settings.hotkeys.ocr
+                    ) { binding in
+                        vm.updateHotkey(binding, for: .ocr)
+                    }
+
+                    Divider()
+
+                    HotkeyRecorder(
+                        title: "输入翻译",
+                        detail: "打开输入框，输入文字后按回车翻译",
+                        binding: vm.settings.hotkeys.input
+                    ) { binding in
+                        vm.updateHotkey(binding, for: .input)
+                    }
                 }
-                .frame(height: 56)
 
                 if let conflict = vm.hotkeyConflict {
-                    Text(conflict)
-                        .font(.system(size: 11.5))
-                        .foregroundColor(.orange)
+                    InfoBanner(text: conflict)
                 }
 
-                Divider()
-                StatusRow(
-                    title: "关闭结果窗",
-                    detail: "也可点击窗外关闭",
-                    status: "Esc"
-                )
+                groupCard {
+                    StatusRow(
+                        title: "关闭结果窗",
+                        detail: "也可点击窗外关闭",
+                        status: "Esc"
+                    )
+                }
             }
             .padding(20)
         }
+    }
+
+    private func groupCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color(nsColor: .controlBackgroundColor))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(Color.secondary.opacity(0.18), lineWidth: 1)
+            )
     }
 }
 
@@ -66,22 +82,25 @@ private struct HotkeyRecorder: View {
     @State private var monitor: Any?
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 13.5, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                 Text(detail)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 10.5))
                     .foregroundColor(.secondary)
             }
             Spacer()
-            Button(recording ? "请按键…" : binding.displayString) {
-                startRecording()
+            StatusPill(recording ? "请按键…" : binding.displayString,
+                       tone: recording ? .warn : .info)
+            Button(recording ? "取消" : "录制") {
+                recording ? stopRecording() : startRecording()
             }
             .buttonStyle(.bordered)
-            .frame(minWidth: 90)
-            .foregroundColor(recording ? .orange : .primary)
+            .controlSize(.small)
+            .font(.system(size: 10.5))
         }
+        .padding(.vertical, 8)
         .onDisappear { stopRecording() }
     }
 

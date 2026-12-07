@@ -94,9 +94,9 @@ struct LLMInterfaceSettingsVerification {
         // MARK: D. 美化 + 交互约束
         r.check(pane.contains("ScrollView(.vertical)") && !pane.contains("List {"),
                 "L20 保持普通 ScrollView，文本字段可编辑")
-        r.check(pane.contains("RoundedRectangle(cornerRadius: 11") &&
+        r.check(pane.contains("RoundedRectangle(cornerRadius: 12") &&
                 pane.contains("Color.accentColor.opacity(0.28)"),
-                "L21 卡片圆角与启用态描边样式")
+                "L21 卡片圆角与启用态描边样式（统一 token 12）")
         r.check(pane.contains("Label(\"添加接口\", systemImage: \"plus.circle.fill\")"),
                 "L22 添加接口按钮带图标")
         r.check(pane.contains("priorityBadge(position)") && pane.contains(".onDrag"),
@@ -116,6 +116,23 @@ struct LLMInterfaceSettingsVerification {
         r.check(pane.contains("Toggle(\"启用\"") && pane.contains("Toggle(\"支持视觉（多模态 OCR）\"") &&
                 pane.contains("// Row 2: both toggles together, on their own line."),
                 "L29 两个开关独立成行")
+
+        // MARK: F. A 级统一风格：状态胶囊 / 左侧色条 / 密钥绿标
+        r.check(pane.contains("StatusPill(current.enabled ? \"启用中\" : \"已停用\"") &&
+                pane.contains("StatusPill(\"已配置\", tone: .ok)"),
+                "L30 启用状态与密钥状态使用语义胶囊")
+        r.check(pane.contains(".overlay(alignment: .leading)") &&
+                pane.contains(".frame(width: 3)"),
+                "L31 启用卡片有左侧强调色条")
+        r.check(pane.contains(".frame(width: 52, alignment: .leading)"),
+                "L32 标签列宽统一到 52")
+        let components = source("\(base)/UI/Shared/Components.swift")
+        r.check(components.contains("enum StatusTone") &&
+                components.contains("struct StatusPill: View"),
+                "L33 状态胶囊为共享组件")
+        r.check(components.contains("struct PaneHeader: View") &&
+                components.contains(".font(.system(size: 19, weight: .bold))"),
+                "L34 标题字号统一到 19")
 
         let settingsVM = source("\(base)/UI/Shared/SettingsViewModel.swift")
         r.check(settingsVM.contains("return endpoint.maskedAPIKey") &&

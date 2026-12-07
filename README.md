@@ -79,7 +79,7 @@ MacTranslator/
 │   └── Resources/      Info.plist、entitlements、Core Data 模型
 ├── Tests/
 │   ├── MacTranslatorTests/        4 组 XCTest 单元测试
-│   └── OfflineVerification/       10 组离线回归 + 视觉 / 结构 / 键盘 / 端到端探针
+│   └── OfflineVerification/       11 组离线回归 + 视觉 / 结构 / 键盘 / 端到端探针
 ├── scripts/           构建、安装、签名公证、DMG 打包
 ├── build.sh           无 Xcode 的一键 swiftc 构建
 ├── Package.swift
@@ -95,7 +95,7 @@ cd MacTranslator
 zsh Tests/OfflineVerification/run.sh
 ```
 
-10 组离线回归（持久化、窗口生命周期、输入框焦点、结果窗事件链、OCR 与布局、朗读音色、输入翻译源码契约与真机键盘探针等）全部通过、0 失败；另有窗口结构命中测试、结果页 6 态离屏视觉探针、以及「坐标转换 → 截图 → Vision 识别」端到端探针。离屏探针不依赖屏幕录制权限，锁屏状态下也能检查 UI。
+11 组离线回归（持久化、窗口生命周期、输入框焦点、结果窗事件链、OCR 与布局、朗读音色、输入翻译源码契约与真机键盘探针等）全部通过、0 失败；另有窗口结构命中测试、结果页 7 态离屏视觉探针、以及「坐标转换 → 截图 → Vision 识别」端到端探针。离屏探针不依赖屏幕录制权限，锁屏状态下也能检查 UI。
 
 ## 安全与隐私
 

@@ -7,24 +7,27 @@ struct PermissionPane: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 PaneHeader(title: "权限", detail: "按需申请 · 一键跳转系统设置 · 未授权功能将禁用")
+                InfoBanner(text: "授权后回到本页状态自动刷新；如仍显示未授权，请退出并重新打开应用。")
 
                 ForEach(PermissionType.allCases) { type in
                     let status = vm.permissionStates[type] ?? .unknown
-                    StatusRow(
-                        title: type.displayName,
-                        detail: type.purpose,
-                        status: status.displayText,
-                        statusColor: status.isGranted ? .green : .orange,
-                        actionTitle: "前往设置"
-                    ) {
-                        vm.openPermissionSettings(type)
+                    groupCard {
+                        StatusRow(
+                            title: type.displayName,
+                            detail: type.purpose,
+                            status: status.displayText,
+                            statusColor: status.isGranted ? .green : .orange,
+                            actionTitle: "前往设置"
+                        ) {
+                            vm.openPermissionSettings(type)
+                        }
                     }
-                    Divider()
                 }
 
                 HStack {
                     Button("重新检测权限") { vm.refreshPermissions() }
                         .buttonStyle(.borderless)
+                        .font(.system(size: 10.5))
                     Spacer()
                 }
                 .padding(.top, 4)
@@ -33,5 +36,20 @@ struct PermissionPane: View {
             }
             .padding(20)
         }
+    }
+
+    private func groupCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 2)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color(nsColor: .controlBackgroundColor))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(Color.secondary.opacity(0.18), lineWidth: 1)
+            )
     }
 }

@@ -10,14 +10,14 @@ struct LLMInterfacesPane: View {
                 title: "LLM 接口",
                 detail: "OpenAI 兼容格式 · 按优先级依次调用，失败自动降级"
             )
-            InfoBanner(text: "只调用优先级最高且启用的接口，失败才降级。↑↓ / 拖拽序号排序；名称等失焦保存，API 密钥点「保存」才生效。")
+            InfoBanner(text: "排序 ↑↓ 或拖拽序号 · 名称等失焦保存 · API 密钥点「修改」后保存才生效")
 
             // A plain ScrollView + VStack, NOT List. On macOS List is
             // NSTableView-backed: the first click selects the row and never
             // makes an embedded TextField first responder, so fields appear
             // unselectable and Cmd+V / Delete do nothing.
             ScrollView(.vertical) {
-                VStack(spacing: 11) {
+                VStack(spacing: 10) {
                     // Identity is the endpoint UUID, never the array index.
                     ForEach(vm.interfaces, id: \.id) { endpoint in
                         InterfaceCard(vm: vm, endpoint: endpoint, draggingID: $draggingID)
@@ -51,9 +51,7 @@ struct LLMInterfacesPane: View {
                     .foregroundColor(.secondary)
             }
 
-            Text("密钥以明文保存在本地 settings.json，界面仅显示遮罩；请勿把该文件放到共享或云同步目录。")
-                .font(.system(size: 10.5))
-                .foregroundColor(.orange.opacity(0.85))
+            InfoBanner(text: "密钥以明文保存在本地 settings.json，界面仅显示遮罩；请勿放到共享或云同步目录。")
         }
         .padding(20)
     }
@@ -112,19 +110,21 @@ private struct InterfaceCard: View {
 
                 TextField("名称", text: $nameText)
                     .textFieldStyle(.roundedBorder)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 12))
                     .focused($focused, equals: .name)
                     .onSubmit { commitTextFields() }
                     .frame(width: 150)
 
                 TextField("model", text: $modelText)
                     .textFieldStyle(.roundedBorder)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 12))
                     .focused($focused, equals: .model)
                     .onSubmit { commitTextFields() }
                     .frame(width: 150)
 
                 Spacer(minLength: 4)
+
+                StatusPill(current.enabled ? "启用中" : "已停用", tone: current.enabled ? .ok : .off)
 
                 VStack(spacing: 0) {
                     Button("↑") { vm.nudgeInterface(id: endpoint.id, direction: -1) }
@@ -208,16 +208,20 @@ private struct InterfaceCard: View {
                     .foregroundColor(hasKey ? .primary : .secondary)
                     .onTapGesture { beginKeyEdit() }
 
-                    Button(hasKey ? "修改" : "设置") { beginKeyEdit() }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-
                     if hasKey {
+                        StatusPill("已配置", tone: .ok)
+                        Button("修改") { beginKeyEdit() }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                         Button(role: .destructive, action: { clearKey() }) {
                             Image(systemName: "xmark.circle")
                         }
                         .buttonStyle(.borderless)
                         .help("清除 API 密钥")
+                    } else {
+                        Button("设置") { beginKeyEdit() }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
                     }
                 }
             }
@@ -231,14 +235,22 @@ private struct InterfaceCard: View {
         }
         .padding(12)
         .background(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Color(nsColor: .controlBackgroundColor))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .stroke(current.enabled ? Color.accentColor.opacity(0.28) : Color.secondary.opacity(0.18),
                         lineWidth: 1)
         )
+        .overlay(alignment: .leading) {
+            if current.enabled {
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                    .fill(Color.accentColor)
+                    .frame(width: 3)
+                    .padding(.vertical, 12)
+            }
+        }
         .onChange(of: focused) { _ in
             // Only plain text fields auto-commit. The API key never commits
             // or clears here: it needs an explicit 保存 tap.
@@ -272,9 +284,9 @@ private struct InterfaceCard: View {
                 .foregroundColor(.secondary)
                 .frame(width: 14)
             Text(title)
-                .font(.system(size: 11))
+                .font(.system(size: 10.5))
                 .foregroundColor(.secondary)
-                .frame(width: 34, alignment: .leading)
+                .frame(width: 52, alignment: .leading)
             content()
         }
     }
